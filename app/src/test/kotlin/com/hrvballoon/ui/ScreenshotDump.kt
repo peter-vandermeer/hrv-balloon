@@ -39,7 +39,7 @@ class ScreenshotDump {
                 SceneState(
                     0.82, true, 0.7, true, true, false, 12_345, stars = 24, falling = listOf(11_900),
                     traceT = t1, traceHr = hr1, traceNowMs = 450_000, pacerPeriodMs = period, inhaleFraction = 0.5, progress = 0.5, forecast = f1,
-                    hud = Hud.session(TestText.scene, Palette.DOT_GREEN, "", 68, 5.5, "07:30"),
+                    hud = Hud.session(TestText.scene, Palette.DOT_GREEN, "", 68, 5.5, "07:30", rmssd = HudRmssd.of(TestText.scene, 46.0)),
                 ),
             ),
         )
@@ -50,7 +50,7 @@ class ScreenshotDump {
                 SceneState(
                     0.38, false, 0.25, false, true, false, 98_765, stars = 31,
                     traceT = t2, traceHr = hr2, traceNowMs = 828_000, pacerPeriodMs = period, inhaleFraction = 0.5, progress = 0.92, forecast = f2,
-                    hud = Hud.session(TestText.scene, Palette.DOT_GREEN, "", 63, 5.5, "01:12"),
+                    hud = Hud.session(TestText.scene, Palette.DOT_GREEN, "", 63, 5.5, "01:12", rmssd = HudRmssd.of(TestText.scene, 38.0)),
                 ),
             ),
         )
@@ -88,7 +88,7 @@ class ScreenshotDump {
         fun comfortState(ms: Long, on: Boolean) = SceneState(
             0.0, false, 0.5, true, true, false, ms, stars = 36,
             traceT = t1, traceHr = hr1, traceNowMs = 450_000, pacerPeriodMs = period, inhaleFraction = 0.5, progress = 0.3, forecast = f1,
-            hud = Hud.session(TestText.scene, Palette.DOT_GREEN, "", 68, 5.5, "07:30"), comfort = on,
+            hud = Hud.session(TestText.scene, Palette.DOT_GREEN, "", 68, 5.5, "07:30", rmssd = HudRmssd.of(TestText.scene, 46.0)), comfort = on,
         )
         var ms = 0L
         while (ms < 900_000 && comfort.render(comfortState(ms, false)).none { it == Palette.RABBIT }) ms += 100

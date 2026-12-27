@@ -1,0 +1,79 @@
+package com.hrvballoon.ui
+
+import com.hrvballoon.core.SessionRecord
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** RMSSD in the session HUD, on the results card and in the Ranks table. */
+class RmssdDisplayTest {
+    private val w = 160
+    private val t = TestText.scene
+
+    private fun drawn(px: IntArray, x: Int, y: Int, s: String, color: Int, scale: Int = 1): Boolean {
+        var ok = true
+        PixelFont.draw(x, y, s, color, scale) { px0, py, c -> if (px[py * w + px0] != c) ok = false }
+        return ok
+    }
+    private fun centred(s: String, scale: Int = 1) = (w - PixelFont.width(s) * scale) / 2
+
+    private fun state(rmssd: HudRmssd?, height: Double = 0.5) = SceneState(
+        height, false, 0.5, true, true, false, 5_000, hud = Hud.session(t, Palette.DOT_GREEN, "", 68, 5.5, "07:30", rmssd = rmssd),
+    )
+
+    private fun rec(rmssd: Double?, kind: Int = SessionRecord.KIND_TRAINING) =
+        SessionRecord(1_761_400_000_000, 300_000, 5.5, 10.0, 0.8, 3, 68.0, 1.0, 280_000, rmssd, 55.0, 330, kind)
+
+    @Test fun theHudShowsTheRoundedValueWithItsCondition() {
+        val px = PixelScene(w, 284).render(state(HudRmssd.of(t, 42.4)))
+        assertTrue(drawn(px, w - 4 - 18, 16, "42", Palette.HUD_TEXT, 2))
+        assertTrue(drawn(px, 12, 23, "DURING PACED BREATHING", Palette.TRACE_DIM))
+    }
+
+    @Test fun theHudValueIsDashesUntilThereIsOneAndNeverTouchesItsCaption() {
+        assertEquals("--", HudRmssd.of(t, null).value)
+        assertEquals("999", HudRmssd.of(t, 1_500.0).value)
+        val caption = 12 + maxOf(PixelFont.width(t.hudRmssd), PixelFont.width(t.hudPaced))
+        assertTrue(caption < w - 4 - PixelFont.width("999") * 2)
+    }
+
+    @Test fun theCeilingHoldsUntilTheBalloonHasLanded() {
+        val scene = PixelScene(w, 284)
+        scene.render(state(HudRmssd.of(t, 42.0)))
+        assertEquals(PixelScene.RMSSD_MARGIN, scene.topMargin)
+        scene.render(state(null, height = 0.3))
+        assertEquals(PixelScene.RMSSD_MARGIN, scene.topMargin)
+        scene.render(state(null, height = 0.0))
+        assertEquals(PixelScene.HUD_MARGIN, scene.topMargin)
+    }
+
+    @Test fun shortWindowsLeaveItOut() {
+        for (h in listOf(40, 120, 199)) {
+            val scene = PixelScene(w, h)
+            scene.render(state(HudRmssd.of(t, 42.0)))
+            assertEquals(PixelScene.HUD_MARGIN, scene.topMargin)
+        }
+    }
+
+    @Test fun trainingAndSearchCardsShowItWithItsCondition() {
+        val scene = RankScene(w, 284, t)
+        for ((kind, bottom) in listOf(SessionRecord.KIND_TRAINING to 98, SessionRecord.KIND_RF_INCOMPLETE to 143)) {
+            val px = scene.renderResult(rec(46.4, kind), 1, 1, null, 5_000, 3)
+            assertTrue(drawn(px, centred("RMSSD 46 MS", 2), bottom + 6, "RMSSD 46 MS", RankScene.TEXT, 2))
+            assertTrue(drawn(px, centred(t.paced), bottom + 22, "DURING PACED BREATHING", RankScene.DIM))
+        }
+    }
+
+    @Test fun aCardWithoutRmssdHasNoPlate() {
+        val px = RankScene(w, 284, t).renderResult(rec(null), 1, 1, null, 5_000, 3)
+        assertTrue(px[110 * w + 8] != RankScene.SURFACE)
+    }
+
+    @Test fun aRankRowShowsRmssdOrDashes() {
+        val scene = RankScene(w, 284, t)
+        val y = 30 + (RankScene.ROW_H - PixelFont.H) / 2
+        for ((v, s) in listOf(46.4 to "46", 131.0 to "131", null to "--")) {
+            assertTrue(s, drawn(scene.render(listOf(rec(v)), -1, 5_000), w - 42 - PixelFont.width(s), y, s, RankScene.TEXT))
+        }
+    }
+}

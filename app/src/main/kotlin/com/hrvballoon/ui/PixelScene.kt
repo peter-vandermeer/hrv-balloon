@@ -95,17 +95,25 @@ data class SceneState(
 
 /**
  * One status line; session headers include live HR and pacer rate, with loss guidance on its own plate. [timer] is
- * drawn right-aligned on the same line (the countdown in a session, the session length when ready).
+ * drawn right-aligned on the same line (the countdown in a session, the session length when ready). [rmssd] adds the live
+ * RMSSD below it during a session.
  */
-class Hud(val dot: Int, val status: String, val timer: String = "", val lost: List<String> = emptyList()) {
+class Hud(val dot: Int, val status: String, val timer: String = "", val lost: List<String> = emptyList(), val rmssd: HudRmssd? = null) {
     companion object {
         /** One line: "<label> HR <n> [Pace] <rate>/min". The plain running state has no label; with a label the word Pace goes, so the line still fits beside the timer. */
-        fun session(text: SceneText, dot: Int, status: String, hrBpm: Int?, rateBpm: Double, timer: String = "", lost: List<String> = emptyList()): Hud {
+        fun session(text: SceneText, dot: Int, status: String, hrBpm: Int?, rateBpm: Double, timer: String = "", lost: List<String> = emptyList(), rmssd: HudRmssd? = null): Hud {
             val hr = hrBpm?.takeIf { it in 1..999 }?.toString() ?: "--"
             val line = if (status.isEmpty()) String.format(Locale.ROOT, text.hudLine, hr, rateBpm)
             else String.format(Locale.ROOT, text.hudLineStatus, status, hr, rateBpm)
-            return Hud(dot, line, timer, lost)
+            return Hud(dot, line, timer, lost, rmssd)
         }
+    }
+}
+
+/** The live RMSSD: its two caption lines and the value, "--" while there is none. */
+class HudRmssd(val title: String, val note: String, val value: String) {
+    companion object {
+        fun of(text: SceneText, ms: Double?) = HudRmssd(text.hudRmssd, text.hudPaced, ms?.roundToInt()?.coerceAtMost(999)?.toString() ?: "--")
     }
 }
 
@@ -176,7 +184,8 @@ class PixelScene(val w: Int, val h: Int, seed: Long = 7) {
     fun render(s: SceneState): IntArray {
         val ambient = if (s.reducedMotion) 0L else s.timeMs   // clock for everything that isn't the breath
         paintSky(ambient, s.progress)
-        if (s.hud != null) topMargin = HUD_MARGIN
+        // The taller band stays until the balloon is down, so the ceiling never moves under a flying balloon.
+        if (s.hud != null) topMargin = if (h >= RMSSD_MIN_H && (s.hud.rmssd != null || topMargin == RMSSD_MARGIN && s.height01 > 0)) RMSSD_MARGIN else HUD_MARGIN
         drawSun(s.progress)
         drawSkyStars(ambient, s.progress)
         for (c in clouds) c.draw(this, ambient)
@@ -207,7 +216,7 @@ class PixelScene(val w: Int, val h: Int, seed: Long = 7) {
         return frame
     }
 
-    /** A single status line leaves the scene clear; the ceiling never moves with its wording. */
+    /** One status line, and in a session the live RMSSD under it; the ceiling never moves with the wording. */
     private fun drawHud(hud: Hud) {
         val bandH = topMargin - 2
         for (y in 0 until bandH) for (x in 0 until w) put(x, y, PLATE)
@@ -220,6 +229,11 @@ class PixelScene(val w: Int, val h: Int, seed: Long = 7) {
             right -= 6
         }
         text(12, 4, fit(hud.status.uppercase(Locale.ROOT), right - 12), HUD_TEXT)
+        hud.rmssd?.takeIf { topMargin == RMSSD_MARGIN }?.let {
+            text(12, 15, it.title.uppercase(Locale.ROOT), HUD_TEXT)
+            text(12, 23, it.note.uppercase(Locale.ROOT), TRACE_DIM)
+            PixelFont.draw(w - 4 - PixelFont.width(it.value) * 2, 16, it.value, HUD_TEXT, 2) { px, py, c -> put(px, py, c) }
+        }
         if (hud.lost.isNotEmpty()) {
             val plateH = 8 * hud.lost.size + 10
             // in the trace panel below the ground, where the balloon never goes; centred in the panel, never above the ground
@@ -808,6 +822,9 @@ class PixelScene(val w: Int, val h: Int, seed: Long = 7) {
 
         /** One status row with fixed padding, so wording changes never move the ceiling. */
         const val HUD_MARGIN = 16
+        /** The same with the live RMSSD in the band; windows under [RMSSD_MIN_H] leave it out. */
+        const val RMSSD_MARGIN = 34
+        const val RMSSD_MIN_H = 200
         /** Panel rows (yBot - yTop) below which the trace is skipped: 2.15 threw there (logical heights <= 75); from 76 it draws as 2.15. */
         const val TRACE_MIN_H = 2
         private const val ENVELOPE_H = 28

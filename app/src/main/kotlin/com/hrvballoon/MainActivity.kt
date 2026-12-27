@@ -64,6 +64,7 @@ import com.hrvballoon.ui.Chrome.SLATE
 import com.hrvballoon.ui.Chrome.SLATE_TEXT
 import com.hrvballoon.ui.Chrome.YELLOW
 import com.hrvballoon.ui.Hud
+import com.hrvballoon.ui.HudRmssd
 import com.hrvballoon.ui.MediaStoreCsv
 import com.hrvballoon.ui.Palette
 import com.hrvballoon.ui.PixelScene
@@ -373,7 +374,7 @@ class MainActivity : Activity(), HrmClient.Listener {
             SessionStatus.STEADY -> getString(R.string.hud_steady)
             SessionStatus.NONE -> ""
         }
-        balloon.hud = Hud.session(sceneText, hudDot, status, if (frozen) null else freshHr(), s.rateBpm, mmss(s.remainingMs ?: s.elapsedMs), lost)
+        balloon.hud = Hud.session(sceneText, hudDot, status, if (frozen) null else freshHr(), s.rateBpm, mmss(s.remainingMs ?: s.elapsedMs), lost, HudRmssd.of(sceneText, s.rmssd))
         balloon.traceT = s.traceT
         balloon.traceHr = s.traceHr
         balloon.traceBreak = s.traceBreak

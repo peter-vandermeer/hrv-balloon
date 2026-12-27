@@ -62,6 +62,7 @@ class RankScene(val w: Int, val h: Int, private val t: SceneText, seed: Long = 1
         surface(4, 17, w - 4, tableBottom + 1, SURFACE)
         text(8, 20, "#", DIM)
         text(30, 20, t.colSession, DIM)
+        rightText(w - 42, 20, t.colRmssd, DIM)
         rightText(w - 12, 20, t.colStars, DIM)
         surface(8, 28, w - 8, 29, SEPARATOR)
         if (records.isEmpty()) {
@@ -80,9 +81,11 @@ class RankScene(val w: Int, val h: Int, private val t: SceneText, seed: Long = 1
             if (i == highlight && marker) text(1, y, ">", HIGHLIGHT)
             text(8, y, compactCount(i + 1), color)
             rightText(w - 12, y, "*${r.stars}", color)
+            rightText(w - 42, y, r.rmssd?.roundToInt()?.coerceAtMost(999)?.toString() ?: "--", color)
             val at = Instant.ofEpochMilli(r.startMs).atZone(zone ?: ZoneId.systemDefault())
             text(30, y, "${dateFmt.format(at)} ${timeFmt.format(at)}", DIM)
         }
+        if (records.isNotEmpty()) text(centred(t.rmssdNote), tableBottom + 6, t.rmssdNote, DIM)
         text(centred(t.tapRow), h - 30, t.tapRow, DIM)
         text(centred(t.tapClose), h - 20, t.tapClose, DIM)
         return frame
@@ -120,6 +123,7 @@ class RankScene(val w: Int, val h: Int, private val t: SceneText, seed: Long = 1
             }
             sub?.let { text(centred(it), 38, it, DIM) }
             probeChart(r, converged)
+            rmssdPanel(r, PANEL_BOTTOM)
             if (offer) {
                 val use = String.format(Locale.ROOT, t.tapToUse, r.rateBpm)
                 text(centred(use), h - 30, use, HIGHLIGHT)
@@ -137,7 +141,9 @@ class RankScene(val w: Int, val h: Int, private val t: SceneText, seed: Long = 1
             text(centred(line), 38, line, if (!r.ranked) DIM else if (rankPos == 1) HIGHLIGHT else TEXT)
             val stats = r.meanShape?.let { String.format(Locale.ROOT, t.rhythm, (it * 100).roundToInt()) }
             val coherence = r.coherence?.takeIf { week != null }
-            surface(4, 48, w - 4, if (coherence != null) STRIP_PANEL_BOTTOM else if (stats != null) 98 else 82, SURFACE)
+            val bottom = if (coherence != null) STRIP_PANEL_BOTTOM else if (stats != null) 98 else 82
+            surface(4, 48, w - 4, bottom, SURFACE)
+            rmssdPanel(r, bottom)
             val lifetime = String.format(Locale.ROOT, t.lifetime, lifetimeStars)
             text(centred(lifetime), 54, lifetime, TEXT)
             val whenAt = fullFmt.format(Instant.ofEpochMilli(r.startMs).atZone(zone ?: ZoneId.systemDefault()))
@@ -147,6 +153,15 @@ class RankScene(val w: Int, val h: Int, private val t: SceneText, seed: Long = 1
             text(centred(t.tapForRanks), h - 20, t.tapForRanks, DIM)
         }
         return frame
+    }
+
+    /** The whole session's RMSSD on its own plate under the card, always with the condition it was measured in; nothing when there is none. */
+    private fun rmssdPanel(r: SessionRecord, cardBottom: Int) {
+        val line = String.format(Locale.ROOT, t.rmssd, (r.rmssd ?: return).roundToInt())
+        val top = cardBottom + 1
+        surface(4, top, w - 4, top + 30, SURFACE)
+        text(centred(line, 2), top + 5, line, TEXT, 2)
+        text(centred(t.paced), top + 21, t.paced, DIM)
     }
 
     /** The tab row: BEST and TREND, one per half of the title bar; the active one in the drifting title colour, underlined. */

@@ -20,7 +20,7 @@ class SmallSizesTest {
     private val period = 60_000 / 5.5
     private val lost = listOf("LOST LINK", "RECONNECTING", "CHECK STRAP", "REJECTS")
 
-    private fun hud(lostLines: List<String> = emptyList()) = Hud.session(TestText.scene, Palette.DOT_GREEN, "", 68, 5.5, "07:30", lostLines)
+    private fun hud(lostLines: List<String> = emptyList()) = Hud.session(TestText.scene, Palette.DOT_GREEN, "", 68, 5.5, "07:30", lostLines, HudRmssd.of(TestText.scene, 42.0))
 
     private fun session(withTrace: Boolean, lostLines: List<String> = emptyList()): SceneState {
         val t = DoubleArray(34) { 450_000 - 32_600.0 + it * 900 }

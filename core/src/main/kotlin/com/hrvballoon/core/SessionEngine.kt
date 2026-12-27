@@ -25,7 +25,8 @@ class RfProbe(val rateBpm: Double, val index: Int, val bestBpm: Double?, val con
  * [lostReason] is set only while LOST; [warmupRemainingMs] counts down the two-period window (0 once an estimate exists).
  * The balloon target holds its last value through loss and warm-up — a sensor gap must not read as a failure.
  * [rateBpm] is the pacer's current rate. [forecast] projects HR ahead for the trace panel (display only); null unless the
- * signal is good and a full breath has been seen since the last reset.
+ * signal is good and a full breath has been seen since the last reset. [rmssd] is the live [RollingRmssd], null while the
+ * signal is lost or the window holds too few beats.
  */
 class UiState(
     val tMs: Long, val signal: Signal, val lostReason: LostReason?, val hrBpm: Int?, val p2tBpm: Double?, val phaseDeg: Double?,
@@ -35,6 +36,7 @@ class UiState(
     val rateBpm: Double, val forecast: HrForecast?,
     val traceBreak: BooleanArray = BooleanArray(0),
     val traceLeadT: Double = Double.NaN, val traceLeadHr: Double = Double.NaN,
+    val rmssd: Double? = null,
 )
 
 const val TRACE_MS = 30_000
@@ -61,6 +63,7 @@ class SessionEngine(private val cfg: SessionConfig, private val csv: SessionCsvW
     private val estimator = AmplitudeEstimator()
     private val kalman = HrKalman()
     private val summary = SummaryAccumulator()
+    private val rolling = RollingRmssd()
     private val coherence = CoherenceMeter()
     private var csSegment = 0
     private var csLastMs = Double.NEGATIVE_INFINITY
@@ -190,6 +193,7 @@ class SessionEngine(private val cfg: SessionConfig, private val csv: SessionCsvW
             traceBreak = BooleanArray(trace.size) { trace[it][2] == 1.0 },
             traceLeadT = traceLead?.get(0) ?: Double.NaN, traceLeadHr = traceLead?.get(1) ?: Double.NaN,
             forecast = if (monitor.state == Signal.OK && !paused) kalman.forecast() else null,
+            rmssd = if (monitor.state == Signal.OK) rolling.at(t) else null,
         )
     }
 
@@ -301,7 +305,7 @@ class SessionEngine(private val cfg: SessionConfig, private val csv: SessionCsvW
         val b = c.beat
         val hrBpm = if (b.rrMs > 0) 60000 / b.rrMs else null
         if (b.paused || b.afterGap) summary.breakChain()   // a skipped paused beat breaks the chain
-        if (!b.paused) summary.addBeat(b.rrMs, usable)   // by the state at arrival (stamp), not at classification
+        if (!b.paused) summary.addBeat(b.rrMs, usable)?.let { rolling.add(b.tEndMs, it) }   // by the state at arrival (stamp), not at classification
         csv.beat(b.tEndMs, b.arrivalMs, b.rrMs, c.accepted, hrBpm, pacer.rateAt(b.tEndMs), pacer.phase(b.tEndMs), estimate?.p2tBpm, estimate?.phaseDeg)
         return usable && !b.paused && b.arrivalMs >= freshFromMs
     }

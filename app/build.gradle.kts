@@ -4,7 +4,7 @@ plugins {
     id("com.android.application")
 }
 
-// Upload-key settings for Play builds, kept out of git: storeFile (relative to app/), storePassword, keyAlias, keyPassword.
+// The fork's stable signing key, kept out of git: storeFile (relative to app/), storePassword, keyAlias, keyPassword.
 val keystoreProps = Properties().apply {
     rootProject.file("keystore.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
 }
@@ -14,7 +14,7 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.hrvballoon"
+        applicationId = "com.hrvballoon.fork"   // installs beside the original
         minSdk = 31
         targetSdk = 36
         versionCode = 28
@@ -38,10 +38,10 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.findByName("upload")
         }
-        // GitHub APK: the release build signed with the debug key every earlier GitHub APK used, so installs update in place.
+        // APK for the phone: signed with the key in keystore.properties, so updates install in place. Without one it stays unsigned.
         create("sideload") {
             initWith(getByName("release"))
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("upload")
         }
     }
 

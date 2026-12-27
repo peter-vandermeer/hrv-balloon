@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Every text the app shows. Translations go in values-xx/strings.xml with the same names. -->
 <resources>
-    <string name="app_name">HRV Balloon</string>
+    <string name="app_name">My HRV Balloon</string>
     <string name="start">Start</string>
     <string name="stop">Stop</string>
     <string name="ranks">Ranks</string>
@@ -70,7 +70,7 @@
     <string name="rf_estimate_invalid">Enter a height from 130 to 210 cm and choose male or female.</string>
     <string name="rf_estimate_start">Starting at %.1f /min, estimated from height and sex.</string>
     <string name="rf_estimate_outside">Starting at %.1f /min: the estimate was built on rates of 5 to 7 /min, so for your height and sex it is a rougher guess.</string>
-    <string name="help_text">Not a medical device. It does not diagnose, treat, cure or prevent any medical condition. Ask a healthcare professional for medical advice.\n\nP — how far your heart rate swings within one breath, peak minus trough, in beats per minute. A breath that takes you from 62 to 71 beats/min is a swing of 9. The resonance-breathing signal itself.\n\nRhythm — how much of that swing is a clean sine at the pacer\'s rate (0–100 %). Depth without rhythm earns little lift.\n\nSteady — the swing is there, but it does not follow the pacer. Breathe with the bar, at the same speed, with no pauses. Do not breathe deeper.\n\nLift — P between the lift threshold and the sky ceiling, scaled by rhythm. A star falls in each 10 s window in which the balloon is at the ceiling, even for a moment. Stars come only from a live estimate.\n\nTrace — your heart rate over the last 30 s. Light bands are inhales, dark bands exhales; the band at the right edge is the breath you are in. Dotted stretches join gaps where beats were missing.\n\nStars — Ranks compare the number of stars earned in each session. Sessions rank after 2 min with a live estimate; equal star totals are ordered newest first.\n\nSearch score — median of P × rhythm over the six measured breaths of a probe, used to compare breathing rates during a resonance search.\n\nBreathe gently and comfortably; do not force deeper breaths to lift the balloon. Stop pacing if you feel dizzy or uncomfortable. The strap does not measure breathing depth or carbon dioxide.\n\nFind my resonance rate — an 18-min session that tries rates from 4 to 7 /min, 9 breaths each, starting from your height and sex, and reports the rate with the biggest, cleanest swing once its estimate settles; with no clear peak it stays near the start. On the card, dots are probes, the curve is the fit, the band is probe-to-probe noise and the dashed line is the chosen rate.</string>
+    <string name="help_text">Not a medical device. It does not diagnose, treat, cure or prevent any medical condition. Ask a healthcare professional for medical advice.\n\nP — how far your heart rate swings within one breath, peak minus trough, in beats per minute. A breath that takes you from 62 to 71 beats/min is a swing of 9. The resonance-breathing signal itself.\n\nRhythm — how much of that swing is a clean sine at the pacer\'s rate (0–100 %). Depth without rhythm earns little lift.\n\nRMSSD — how much the time between heartbeats changes from one beat to the next, in milliseconds. The live number covers the last 60 s and appears once 30 usable beat-to-beat differences are in; the results card and Ranks show the whole session. It is measured during paced breathing, which changes it, so do not compare it with a resting HRV from a watch or another app.\n\nSteady — the swing is there, but it does not follow the pacer. Breathe with the bar, at the same speed, with no pauses. Do not breathe deeper.\n\nLift — P between the lift threshold and the sky ceiling, scaled by rhythm. A star falls in each 10 s window in which the balloon is at the ceiling, even for a moment. Stars come only from a live estimate.\n\nTrace — your heart rate over the last 30 s. Light bands are inhales, dark bands exhales; the band at the right edge is the breath you are in. Dotted stretches join gaps where beats were missing.\n\nStars — Ranks compare the number of stars earned in each session. Sessions rank after 2 min with a live estimate; equal star totals are ordered newest first.\n\nSearch score — median of P × rhythm over the six measured breaths of a probe, used to compare breathing rates during a resonance search.\n\nBreathe gently and comfortably; do not force deeper breaths to lift the balloon. Stop pacing if you feel dizzy or uncomfortable. The strap does not measure breathing depth or carbon dioxide.\n\nFind my resonance rate — an 18-min session that tries rates from 4 to 7 /min, 9 breaths each, starting from your height and sex, and reports the rate with the biggest, cleanest swing once its estimate settles; with no clear peak it stays near the start. On the card, dots are probes, the curve is the fit, the band is probe-to-probe noise and the dashed line is the chosen rate.</string>
     <string name="help_updates">v%1$s · Updates</string>
     <string name="a11y_updates">Version %1$s. Opens the releases page in the browser.</string>
     <string name="updates_no_browser">No browser found. Releases page: %1$s</string>
@@ -90,6 +90,7 @@
     <string name="a11y_use_or_skip">Double-tap to use it, Back to skip.</string>
     <string name="a11y_for_table">Double-tap for the table.</string>
     <string name="a11y_session_done">Session done. %1$s, %2$s. %3$s.%4$s Double-tap for the table.</string>
+    <string name="a11y_rmssd">" RMSSD %d milliseconds during paced breathing."</string>
     <string name="a11y_rank">number %1$d of %2$d by stars</string>
     <string name="a11y_not_ranked">not ranked</string>
     <string name="a11y_trend">Coherence, last %1$d days: median %2$s on %3$d of %1$d days%4$s.</string>
@@ -106,6 +107,8 @@
          The app uppercases the hud_ lines; SceneTextTest fails on any other character. Numbers are formatted with Locale.ROOT. -->
     <string name="hud_line">HR %1$s Pace %2$.1f/min</string>
     <string name="hud_line_status">%1$s HR %2$s %3$.1f/min</string>
+    <string name="hud_rmssd">RMSSD ms - last 60 s</string>
+    <string name="hud_paced">During paced breathing</string>
     <string name="hud_allow_bt">Allow Bluetooth / tap here</string>
     <string name="hud_bt_off">Bluetooth off / tap to enable</string>
     <string name="hud_pair">Pair your strap / tap here</string>
@@ -132,6 +135,10 @@
     <string name="scene_tab_trend">TREND</string>
     <string name="scene_col_session">SESSION</string>
     <string name="scene_col_stars">STARS</string>
+    <string name="scene_col_rmssd">RMSSD</string>
+    <string name="scene_rmssd_note">RMSSD DURING PACED BREATHING</string>
+    <string name="scene_rmssd">RMSSD %d MS</string>
+    <string name="scene_paced">DURING PACED BREATHING</string>
     <string name="scene_no_ranked">NO RANKED SESSIONS YET</string>
     <string name="scene_no_sessions">NO SESSIONS YET</string>
     <string name="scene_min_to_rank">2 MIN MINIMUM TO RANK</string>

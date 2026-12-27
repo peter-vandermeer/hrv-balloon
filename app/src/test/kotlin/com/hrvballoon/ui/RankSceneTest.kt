@@ -80,21 +80,21 @@ class RankSceneTest {
         assertTrue((30 until 48).all { y -> (154 until 160).all { x -> px[y * scene.w + x] != RankScene.TEXT } })
     }
 
-    @Test fun tableShowsStarsWithoutScoreOrRate() {
+    @Test fun tableShowsStarsAndRmssdWithoutScoreOrRate() {
         val a = rec(0, p = 10.0, stars = 12)
         val b = SessionRecord(a.startMs, a.durationMs, 6.9, 25.0, 0.9, a.stars,
-            90.0, 3.0, a.validMs, 80.0, 100.0, 500)
+            90.0, 3.0, a.validMs, a.rmssd, 100.0, 500)
         val first = scene.render(listOf(a), -1, 5_000).copyOf()
-        assertArrayEquals("Only stars and session identity should affect a ranking row", first,
+        assertArrayEquals("Only stars, RMSSD and session identity should affect a ranking row", first,
             scene.render(listOf(b), -1, 5_000))
     }
 
-    @Test fun starResultIgnoresPhysiologyAndRate() {
+    @Test fun starResultIgnoresRateAndOtherPhysiology() {
         val a = rec(0, p = 10.0, stars = 12)
         val b = SessionRecord(a.startMs, a.durationMs, 6.9, 25.0, a.meanShape, a.stars,
-            90.0, 3.0, a.validMs, 80.0, 100.0, 500)
+            90.0, 3.0, a.validMs, a.rmssd, 100.0, 500)
         val first = scene.renderResult(a, 2, 3, records[0], 5_000, lifetimeStars = 12).copyOf()
-        assertArrayEquals("The normal result report should show stars, session identity and rhythm only", first,
+        assertArrayEquals("The normal result report should show stars, session identity, rhythm and RMSSD only", first,
             scene.renderResult(b, 2, 3, records[0], 5_000, lifetimeStars = 12))
     }
 

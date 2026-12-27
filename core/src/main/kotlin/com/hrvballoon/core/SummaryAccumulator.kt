@@ -18,6 +18,9 @@ class Summary(
     val coherence: Double? = null,
 )
 
+/** Root mean square of [count] successive differences whose squares add up to [sumSq]. */
+internal fun rmssdOf(sumSq: Double, count: Int) = sqrt(sumSq / count)
+
 /**
  * Streaming, O(1) memory. RMSSD uses only differences between two consecutive accepted beats:
  * a rejected beat or [breakChain] (signal loss) breaks the chain. SDNN is the sample SD (n−1) over accepted RR.
@@ -43,19 +46,22 @@ class SummaryAccumulator {
     var rfProbes: List<Pair<Double, Double>> = emptyList()
     var coherence: Double? = null
 
-    fun addBeat(rrMs: Double, accepted: Boolean) {
+    /** Returns the successive difference (ms) this beat adds to RMSSD, or null when it adds none. */
+    fun addBeat(rrMs: Double, accepted: Boolean): Double? {
         beats++
         if (!accepted) {
             rejected++
             prevNn = null
-            return
+            return null
         }
         nnCount++
         val delta = rrMs - nnMean
         nnMean += delta / nnCount
         nnM2 += delta * (rrMs - nnMean)
-        prevNn?.let { val d = rrMs - it; diffCount++; diffSumSq += d * d }
+        val diff = prevNn?.let { rrMs - it }
+        diff?.let { diffCount++; diffSumSq += it * it }
         prevNn = rrMs
+        return diff
     }
 
     fun addP(p2tBpm: Double) {
@@ -87,7 +93,7 @@ class SummaryAccumulator {
         meanHr = if (nnCount == 0) null else 60000 / nnMean,   // the usual definition: 60000 over the mean NN interval
         meanP = if (pCount == 0) null else pSum / pCount,
         meanShape = if (shapeCount == 0) null else shapeSum / shapeCount,
-        rmssd = if (diffCount == 0) null else sqrt(diffSumSq / diffCount),
+        rmssd = if (diffCount == 0) null else rmssdOf(diffSumSq, diffCount),
         sdnn = if (nnCount < 2) null else sqrt(nnM2 / (nnCount - 1)),
         stars = stars,
         validMs = validMs,
