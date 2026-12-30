@@ -59,6 +59,6 @@ class CaptionsTest {
 
     @Test fun theExplanationSaysTheStrapDoesNotTrackBreaths() {
         val text = TestText.strings.getValue("about_text")
-        for (word in listOf("balloon", "stars", "does not track your breaths", "RMSSD")) assertTrue(word, word in text)
+        for (word in listOf("balloon", "stars", "does not track your breaths", "RMSSD", "Find resonance", "18-minute", "shift slowly over time")) assertTrue(word, word in text)
     }
 }

@@ -69,11 +69,6 @@ class Settings(private val p: Prefs) {
         get() = p.getBoolean("lastRfNoPeak", false)
         set(v) = p.put("lastRfNoPeak", v)
 
-    /** One-shot: the next session searches for the resonance rate instead of training at a fixed one. */
-    var rfSearch: Boolean
-        get() = p.getBoolean("rfSearch", false)
-        set(v) = p.put("rfSearch", v)
-
     /** Write the per-beat CSV to Download/HRV. Off by default; the session history is kept regardless. */
     var saveCsv: Boolean
         get() = p.getBoolean("saveCsv", false)

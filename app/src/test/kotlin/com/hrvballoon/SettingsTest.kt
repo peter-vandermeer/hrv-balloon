@@ -32,7 +32,6 @@ class SettingsTest {
         assertTrue(s.shapeGate)
         assertEquals(0, s.lastRfTenths)
         assertFalse(s.lastRfNoPeak)
-        assertFalse(s.rfSearch)
         assertFalse(s.saveCsv)
         assertEquals(0, s.lifetimeStars)
         assertNull(s.deviceAddress)

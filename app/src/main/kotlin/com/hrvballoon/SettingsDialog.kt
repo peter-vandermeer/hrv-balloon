@@ -37,7 +37,6 @@ class SettingsDialog(private val activity: Activity, private val settings: Setti
             addView(ui.row(str(R.string.settings_inhale_exhale), ui.choice(listOf(str(R.string.inhale_exhale_40_60), str(R.string.inhale_exhale_50_50)), { if (settings.inhale5050) 1 else 0 }) { settings.inhale5050 = it == 1 }))
             addView(ui.header(str(R.string.settings_session)))
             addView(ui.row(str(R.string.settings_vibration), ui.onOff(settings.vibrate) { settings.vibrate = it }))
-            addView(ui.row(str(R.string.settings_find_rate), ui.onOff(settings.rfSearch) { settings.rfSearch = it }))
             addView(ui.header(str(R.string.settings_balloon)))
             addView(ui.row(str(R.string.settings_lift), ui.stepper(str(R.string.settings_lift_short), { "${settings.floorBpm}" },
                 { settings.stepFloor(-1) }, { settings.stepFloor(1) })))

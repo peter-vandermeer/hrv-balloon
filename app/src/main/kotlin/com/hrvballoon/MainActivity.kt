@@ -23,6 +23,9 @@ import android.os.VibrationEffect
 import android.os.VibratorManager
 import android.provider.Settings as SysSettings
 import android.text.InputType
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.RelativeSizeSpan
 import android.view.Choreographer
 import android.view.Gravity
 import android.view.View
@@ -84,6 +87,8 @@ class MainActivity : Activity(), HrmClient.Listener {
     private lateinit var settings: Settings
     private lateinit var balloon: BalloonView
     private lateinit var startStop: Button
+    private lateinit var findButton: Button
+    private lateinit var moreRow: LinearLayout   // Ranks and Settings, under the two ways to start
     private lateinit var ranksButton: Button
     private lateinit var settingsButton: Button
     private lateinit var controls: LinearLayout
@@ -272,26 +277,35 @@ class MainActivity : Activity(), HrmClient.Listener {
         }
         startStop = Button(this).apply {
             setText(R.string.start); isEnabled = false
-            setOnClickListener { if (session.running) confirmStop() else if (settings.rfSearch) askEstimate(::startSession) else startSession(null) }
+            setOnClickListener { if (session.running) confirmStop() else startSession(search = false, estimate = null) }
+        }
+        findButton = Button(this).apply {
+            isEnabled = false
+            secondary()
+            text = twoLines(getString(R.string.find_resonance), minutesLabel(search = true))
+            setOnClickListener { askEstimate { startSession(search = true, estimate = it) } }
         }
         styleStart()
         ranksButton = Button(this).apply { setText(R.string.ranks); secondary(); setOnClickListener { openRanks(-1, result = false) } }
         settingsButton = Button(this).apply { setText(R.string.settings); secondary(); setOnClickListener { showSettings() } }
         controls = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setPadding(px(16), px(8), px(16), px(12))
+            orientation = LinearLayout.VERTICAL
+            setPadding(px(16), px(8), px(16), px(10))
             setBackgroundColor(Palette.PLATE)
-            for ((i, button) in listOf(startStop, ranksButton, settingsButton).withIndex()) {
-                button.isAllCaps = false
-                button.setSingleLine()
-                button.textSize = 14f
-                button.minWidth = 0
-                button.minimumWidth = 0
-                button.setPadding(px(8), 0, px(8), 0)
-                addView(button, LinearLayout.LayoutParams(0, px(52), if (i == 0) 1.6f else 1f).apply {
-                    if (i > 0) leftMargin = px(6)
-                })
+            fun row(height: Int, vararg buttons: Button) = LinearLayout(this@MainActivity).apply {
+                for ((i, button) in buttons.withIndex()) {
+                    button.isAllCaps = false
+                    button.textSize = 14f
+                    button.minWidth = 0
+                    button.minimumWidth = 0
+                    button.setPadding(px(8), 0, px(8), 0)
+                    addView(button, LinearLayout.LayoutParams(0, px(height), 1f).apply { if (i > 0) leftMargin = px(6) })
+                }
             }
+            // Two rows stay within the meadow (a fifth of the scene), clear of the balloon and the rabbits.
+            addView(row(52, startStop, findButton))
+            moreRow = row(48, ranksButton, settingsButton)
+            addView(moreRow, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = px(6) })
         }
         // The "?" itself is drawn by the scene; this is its 48 dp touch and TalkBack target.
         helpTarget = View(this).apply {
@@ -316,7 +330,19 @@ class MainActivity : Activity(), HrmClient.Listener {
             intArrayOf(if (running) RED else YELLOW, SLATE),
         )
         startStop.setTextColor(if (running) 0xFFFFFFFF.toInt() else if (startStop.isEnabled) NAVY else SLATE_TEXT)
-        if (!running) startStop.text = if (settings.rfSearch) getString(R.string.find_my_rate) else fmt(R.string.start_at, settings.rateBpm)
+        if (!running) startStop.text = twoLines(getString(R.string.start), fmt(R.string.start_detail, minutesLabel(search = false), settings.rateBpm))
+    }
+
+    private fun minutesLabel(search: Boolean) = getString(R.string.minutes, settings.lengthLabel(search))
+
+    /** A button's name with a smaller line of detail under it. */
+    private fun twoLines(name: String, detail: String) = SpannableString("$name\n$detail").apply {
+        setSpan(RelativeSizeSpan(0.8f), name.length + 1, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+    }
+
+    /** In a session only Stop is offered, alone in one row. */
+    private fun showIdleButtons(on: Boolean) {
+        for (v in listOf(findButton, moreRow)) v.visibility = if (on) View.VISIBLE else View.GONE
     }
 
     /** A stray tap can't end a session: Stop asks first (tap outside = keep going). */
@@ -348,10 +374,10 @@ class MainActivity : Activity(), HrmClient.Listener {
             else -> Palette.DOT_RED
         }
         val enabled = session.running || rrFresh
-        if (startStop.isEnabled != enabled) { startStop.isEnabled = enabled; styleStart() }
+        if (startStop.isEnabled != enabled) { startStop.isEnabled = enabled; findButton.isEnabled = enabled; styleStart() }
         if (!session.running) {
             val status = getString(linkStatusRes(link, rrFresh, neverRr))
-            balloon.hud = if (rrFresh) Hud.session(sceneText, dot, status, freshHr(now), settings.rateBpm, mmss(settings.lengthMs(settings.rfSearch)), captions = captions) else Hud(dot, status, captions = captions)
+            balloon.hud = if (rrFresh) Hud.session(sceneText, dot, status, freshHr(now), settings.rateBpm, mmss(settings.lengthMs(search = false)), captions = captions) else Hud(dot, status, captions = captions)
             describe(status)
         } else {
             hudDot = dot
@@ -495,10 +521,9 @@ class MainActivity : Activity(), HrmClient.Listener {
         Toast.makeText(this, fmt(R.string.rate_set, settings.rateBpm), Toast.LENGTH_SHORT).show()
     }
 
-    /** [estimate]: a search's height-and-sex start; the search begins there and ends there if it finds no peak. */
-    private fun startSession(estimate: RfEstimate?) {
+    /** [search]: look for the resonance rate instead of training. [estimate]: its height-and-sex start; the search begins there and ends there if it finds no peak. */
+    private fun startSession(search: Boolean, estimate: RfEstimate?) {
         if (session.running) return   // a second start (two stacked estimate dialogs) would orphan the running session
-        val search = settings.rfSearch
         val now = OffsetDateTime.now()
         val csvName = if (settings.saveCsv) SessionController.csvName(now) else ""
         val out = if (!settings.saveCsv) NULL_STREAM else try {
@@ -543,8 +568,7 @@ class MainActivity : Activity(), HrmClient.Listener {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         startStop.setText(R.string.stop)
         styleStart()
-        ranksButton.visibility = View.GONE
-        settingsButton.visibility = View.GONE
+        showIdleButtons(false)
         showControls()   // visible for the first few seconds so the reveal gesture is learned
         estimate?.let { Toast.makeText(this, fmt(if (it.extrapolated) R.string.rf_estimate_outside else R.string.rf_estimate_start, it.rateBpm), Toast.LENGTH_LONG).show() }
     }
@@ -601,11 +625,9 @@ class MainActivity : Activity(), HrmClient.Listener {
         balloon.rising = false
         balloon.pacerPhaseAt = null   // the night stays until the next session starts
         window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        ranksButton.visibility = View.VISIBLE
-        settingsButton.visibility = View.VISIBLE
+        showIdleButtons(true)
         controls.visibility = View.GONE
         if (cue && foreground) endCue()   // the timer can end while you are in another app: no blind buzz there
-        if (settings.rfSearch) settings.rfSearch = false
         outcome.offerTenths?.let { settings.lastRfTenths = it; settings.lastRfNoPeak = outcome.kind == SessionRecord.KIND_RF_NO_PEAK }
         styleStart()
         if (!r.saved) Toast.makeText(this, R.string.session_save_failed, Toast.LENGTH_LONG).show()

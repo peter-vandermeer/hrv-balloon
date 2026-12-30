@@ -26,7 +26,7 @@ Slow breathing at about six breaths a minute is a well-studied way to ease stres
 - **Balloon.** Lift comes from the swing: how far heart rate rises and falls with the breath. Heart rate here is beat-to-beat, 60000 / RR in ms, so 62 → 71 is a swing of 9: RR shortening from 968 to 845 ms. It is the peak-to-trough of a wave fitted over the last two breaths, which smooths out single fast or slow beats. With the default limits, below the lift threshold of 1 the balloon stays on the ground, and from the sky ceiling of 6 up it is at the top. The height is then scaled by how clean and pacer-locked the swing is. Depth without rhythm earns little.
 - **Stars.** A star falls in each 10 s window in which the balloon is at the ceiling, even for a moment; staying up longer earns nothing more in that window (about one star per breath at the default 5.5/min). Stars come only from a live estimate, so none fall while the status line shows Settling. Stars are the score; the Ranks screen orders past sessions by them.
 - **Ranks.** Tap a row to open its results card; a training session's card shows the mean rhythm (R², %) and the session's coherence score with the last seven days. The **Best** tab lists sessions by stars; the **Trend** tab shows daily coherence over 7D, 14D, 30D or 1Y (the last choice is kept): the median of daily values, the days practised, and the previous period of equal length once both have enough practice days (7D 3, 14D 4, 30D 8; 1Y has none), on a fixed 0 to 6 scale, with a rolling 7-day median on 30D and weekly bars on 1Y. A day's value is the median of its sessions with at least 2 min of live estimate. The Trend tab reads at most the last year and deletes nothing. TalkBack actions switch the page and the period.
-- **?** Under the top right corner: what the balloon and the stars mean, and that the strap reads heartbeats, not breaths.
+- **?** Under the top right corner: what the balloon and the stars mean, what Find resonance does and why to repeat it, and that the strap reads heartbeats, not breaths.
 - **Status line.** `HR 68 Pace 5.5/min` with the countdown on the right. HR is the strap's own reading; the trace and the swing use beat-to-beat HR from RR. Labels when they apply: `Settling` (window refilling), `Steady` (the swing does not follow the pacer), `Search` (resonance search), `No signal`, `Done`.
 - **Live RMSSD.** Under the status line, in ms over the last 60 s, labelled `During paced breathing` because it is not comparable with a resting HRV. It reads `--` until 30 usable successive differences are in, and while the signal is lost. The results card and the Ranks table show one value worked out over the whole session, and the card draws the live value over time, from the first full 60 s on. Windows too short for the taller band leave the live value out.
 - **Trace.** The last 30 s of heart rate; light bands are inhales, dark bands exhales. The line trails real time by about five seconds, because each beat is confirmed by the next two and smoothed before it is drawn. Dim dashes bridge that stretch with a forecast, and real beats replace them as they arrive. They appear after one full breath of good signal, at the start and after a loss. The forecast is display only: the balloon and the stars use measured beats, and the dashes disappear while the signal is lost. Where beats are missing, the line breaks and a dotted line joins the gap.
@@ -38,7 +38,7 @@ Needs an Android 12+ phone with Bluetooth LE and a chest strap, worn with wet el
 
 1. Download `hrv-balloon-v2.17.apk` from the [latest release](https://github.com/odinokov/hrv-balloon/releases/latest) and compare its MD5 or SHA-256 with the release notes. Open it; Android asks you to allow installs from your browser or file manager, and Play Protect may warn about an unknown developer. Or build it as [below](#building).
 2. Open the app and allow **Nearby devices**. Tap your strap in the list. It is remembered; Settings has **Rescan** and **Forget**.
-3. Wait for `Ready HR 68 5.5/min 15:00`, then tap **Start · 5.5/min** and breathe with the bar.
+3. Wait for `Ready HR 68 5.5/min 15:00`, then tap **Start** and breathe with the bar.
 4. Tap the screen to show **Stop**, then confirm **End**, or let the countdown run out. The results card shows your stars, your rank and the session's mean rhythm and coherence; tap it for the Ranks table.
 
 ## Breathe gently
@@ -53,7 +53,7 @@ Slow breathing at 5–6 breaths per minute should feel comfortable. If a session
 
 ## Finding your resonance rate
 
-Settings → **Find my resonance rate (next session only)** turns the next session into a search. Treat its result as a quick estimate.
+**Find resonance**, next to Start, runs an 18-minute session that searches for it. Treat its result as a quick estimate.
 
 **Starting point.** Before the session, the app asks your height and sex, every time and without storing them, and starts at the rate they predict [13]: 17.90 − 0.07 × height in cm for men, 15.88 − 0.06 × height for women, capped at 5.0 to 6.0 /min, so that the first pair of probes, half a breath either side, stays inside the search's 4 to 7 /min. The study tested 5 to 7 /min only, and the app says so when the formula's answer falls outside that range. **Skip** starts at your current rate instead. In 122 healthy Japanese adults, height and sex explained about half of the variation in resonance rate (adjusted R² 0.55 for men, 0.47 for women), with rates tested only from 5 to 7 /min [13]; taller people and men have lower rates, and the rate stayed constant across ten training sessions [14].
 
@@ -105,7 +105,6 @@ HRV is often quoted as RMSSD, the root mean square of differences between consec
 | Rate, breaths/min | 5.5 | 4.0–7.0, 0.1 steps |
 | Inhale : exhale | 50 : 50 | or 40 : 60 |
 | Vibration cues | on | |
-| Find my resonance rate | off | one session, then resets |
 | Lift threshold, HR swing in beats/min | 1 | swing below this stays grounded |
 | Sky ceiling, HR swing in beats/min | 6 | swing at or above this is at the top |
 | Save CSV to Download/HRV | off | per-beat file, see below |
