@@ -14,4 +14,13 @@ class StrapLinkTest {
         assertEquals(R.string.hud_waiting, linkStatusRes(Link.CONNECTED, rrFresh = false, neverRr = false))
         assertEquals(R.string.hud_ready, linkStatusRes(Link.CONNECTED, rrFresh = true, neverRr = false))
     }
+
+    @Test fun anIdleLinkIsDroppedInTheBackgroundUnlessRanksOrAPickerNeedsIt() {
+        for (link in Link.entries) {
+            val live = link == Link.CONNECTED || link == Link.CONNECTING
+            assertEquals("$link", live, closesWhenIdle(link, inRanks = false, picking = false))
+            assertEquals("$link in Ranks", false, closesWhenIdle(link, inRanks = true, picking = false))
+            assertEquals("$link picking", false, closesWhenIdle(link, inRanks = false, picking = true))
+        }
+    }
 }

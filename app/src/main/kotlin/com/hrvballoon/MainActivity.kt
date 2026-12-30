@@ -4,6 +4,7 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.AlertDialog
+import android.app.Application
 import android.bluetooth.BluetoothAdapter
 import android.content.ActivityNotFoundException
 import android.content.ClipData
@@ -134,6 +135,7 @@ class MainActivity : Activity(), HrmClient.Listener {
         client = HrmClient(this, this)
         if (hasPermissions()) connectOrPick() else requestPermissions(PERMS, REQ_PERMS)
         main.post(ticker)
+        application.registerActivityLifecycleCallbacks(ranksLeft)
         crash.take()?.let { showCrash(it) }
     }
 
@@ -191,6 +193,7 @@ class MainActivity : Activity(), HrmClient.Listener {
     }
 
     override fun onDestroy() {
+        application.unregisterActivityLifecycleCallbacks(ranksLeft)
         main.removeCallbacks(ticker)
         main.removeCallbacks(graceStop)
         main.removeCallbacks(landing)
@@ -198,12 +201,27 @@ class MainActivity : Activity(), HrmClient.Listener {
         super.onDestroy()
     }
 
+    /** Ranks left for another app or the lock screen (not closed back to here): this screen is already stopped, so nothing else would close the link. */
+    private val ranksLeft = object : Application.ActivityLifecycleCallbacks {
+        override fun onActivityStopped(a: Activity) {
+            if (a !is RankActivity || a.isFinishing || foreground) return
+            inRanks = false
+            if (!session.running) closeIdleLink()
+        }
+        override fun onActivityCreated(a: Activity, state: Bundle?) {}
+        override fun onActivityStarted(a: Activity) {}
+        override fun onActivityResumed(a: Activity) {}
+        override fun onActivityPaused(a: Activity) {}
+        override fun onActivitySaveInstanceState(a: Activity, state: Bundle) {}
+        override fun onActivityDestroyed(a: Activity) {}
+    }
+
     /**
      * Idle in the background: no GATT link, no reconnect loop. Only a link in play is closed: a picker, the Bluetooth-enable
      * screen and the permission dialog all need the live client (and are none of CONNECTING/CONNECTED).
      */
     private fun closeIdleLink() {
-        if (linkClosed || inRanks || picker != null || (link != Link.CONNECTED && link != Link.CONNECTING)) return
+        if (linkClosed || !closesWhenIdle(link, inRanks, picking = picker != null)) return
         client.close()
         linkClosed = true
     }
@@ -406,6 +424,7 @@ class MainActivity : Activity(), HrmClient.Listener {
 
     private val frame = object : Choreographer.FrameCallback {
         override fun doFrame(frameTimeNanos: Long) {
+            Choreographer.getInstance().postFrameCallbackDelayed(this, FRAME_DELAY_MS)   // first, so drawing time does not add to the wait
             val now = SystemClock.elapsedRealtime()
             val dt = (now - lastFrame).coerceIn(0, 100).toDouble()
             lastFrame = now
@@ -443,7 +462,6 @@ class MainActivity : Activity(), HrmClient.Listener {
             }
             placeHelp()
             balloon.invalidate()
-            Choreographer.getInstance().postFrameCallback(this)
         }
     }
 

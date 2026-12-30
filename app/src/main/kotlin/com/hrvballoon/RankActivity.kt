@@ -37,9 +37,9 @@ class RankActivity : Activity() {
 
     private val frame = object : Choreographer.FrameCallback {
         override fun doFrame(frameTimeNanos: Long) {
+            Choreographer.getInstance().postFrameCallbackDelayed(this, FRAME_DELAY_MS)
             view.timeMs = SystemClock.elapsedRealtime()
             view.invalidate()
-            Choreographer.getInstance().postFrameCallback(this)
         }
     }
 

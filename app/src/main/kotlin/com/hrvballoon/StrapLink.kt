@@ -16,3 +16,10 @@ fun linkStatusRes(link: Link, rrFresh: Boolean, neverRr: Boolean): Int = when (l
         else -> R.string.hud_ready
     }
 }
+
+/**
+ * Whether the link is dropped when the app is idle in the background. Our own Ranks screen keeps it; a picker, the
+ * Bluetooth-enable screen and the permission dialog need the live client (and are none of CONNECTING/CONNECTED).
+ */
+fun closesWhenIdle(link: Link, inRanks: Boolean, picking: Boolean) =
+    !inRanks && !picking && (link == Link.CONNECTED || link == Link.CONNECTING)
