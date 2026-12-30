@@ -1,5 +1,6 @@
 package com.hrvballoon
 
+import com.hrvballoon.core.BalloonLimits
 import com.hrvballoon.core.SessionHistory
 import com.hrvballoon.core.SessionRecord
 import org.junit.Assert.assertEquals
@@ -55,6 +56,24 @@ class SessionStoreTest {
         dir.resolve("rmssd.csv").writeText("2,40.0;4")   // a cut-off line must not swallow the next
         store.append(record(3).copy(rmssdTrace = listOf(null, 41.5, 43.0)))
         assertEquals(listOf(emptyList(), listOf(null, 41.5, 43.0)), SessionStore(dir).load().map { it.rmssdTrace })
+    }
+
+    @Test fun theBalloonLimitsAreKeptBesideTheHistoryAndOlderSessionsHaveNone() {
+        val dir = Files.createTempDirectory("store").toFile()
+        val store = SessionStore(dir)
+        store.append(record(1))
+        store.append(record(2))
+        dir.resolve("limits.csv").writeText("2,1,1")   // cut off from "2,1,12;": not read as other limits
+        store.append(record(3).copy(limits = BalloonLimits(2, 9)))
+        store.append(record(3).copy(limits = BalloonLimits(2, 9)))   // saved on leaving, then at the end
+        assertEquals(listOf(null, null, BalloonLimits(2, 9)), SessionStore(dir).load().map { it.limits })
+    }
+
+    @Test fun limitsThatCannotBeWrittenStillKeepTheSession() {
+        val dir = Files.createTempDirectory("store").toFile()
+        dir.resolve("limits.csv").mkdir()
+        assertTrue(SessionStore(dir).checkpoint(record(3).copy(limits = BalloonLimits(1, 6))))
+        assertEquals(listOf(3L), SessionStore(dir).load().map { it.startMs })
     }
 
     @Test fun aGraphThatCannotBeWrittenStillKeepsTheSession() {

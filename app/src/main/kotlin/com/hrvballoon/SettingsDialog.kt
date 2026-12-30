@@ -29,6 +29,15 @@ class SettingsDialog(private val activity: Activity, private val settings: Setti
             Unit
         }
 
+        // The level and its two limits share a card, first: a level sets both limits, and own limits deselect it.
+        val balloon = ui.card(
+            ui.setting(str(R.string.settings_difficulty), str(R.string.settings_difficulty_note), below = ui.choice(
+                listOf(R.string.difficulty_easy, R.string.difficulty_medium, R.string.difficulty_hard).map(::str), { settings.difficulty?.ordinal ?: -1 }, wide = true) { settings.difficulty = Difficulty.entries[it] }, onInfo = aboutLimits),
+            ui.setting(str(R.string.settings_lift), str(R.string.settings_lift_note), ui.stepper(str(R.string.settings_lift), { "${settings.floorBpm}" },
+                { settings.stepFloor(-1) }, { settings.stepFloor(1) })),
+            ui.setting(str(R.string.settings_ceiling), str(R.string.settings_ceiling_note), ui.stepper(str(R.string.settings_ceiling), { "${settings.ceilingBpm}" },
+                { settings.stepCeiling(-1) }, { settings.stepCeiling(1) })),
+        )
         val breathing = ui.card(
             ui.setting(str(R.string.settings_rate), str(R.string.settings_rate_note), ui.stepper(str(R.string.settings_rate), { String.format(Locale.ROOT, "%.1f", settings.rateBpm) },
                 { settings.rateTenths = stepRateTenths(settings.rateTenths, -1) }, { settings.rateTenths = stepRateTenths(settings.rateTenths, 1) })),
@@ -43,10 +52,6 @@ class SettingsDialog(private val activity: Activity, private val settings: Setti
                 listOf(str(R.string.inhale_exhale_40_60), str(R.string.inhale_exhale_50_50)), { if (settings.inhale5050) 1 else 0 }, wide = true) { settings.inhale5050 = it == 1 }),
             ui.setting(str(R.string.settings_vibration), str(R.string.settings_vibration_note), ui.onOff(settings.vibrate) { settings.vibrate = it }),
         )
-        val game = ui.card(
-            ui.setting(str(R.string.settings_difficulty), str(R.string.settings_difficulty_note), below = ui.choice(
-                listOf(R.string.difficulty_easy, R.string.difficulty_medium, R.string.difficulty_hard).map(::str), { settings.difficulty?.ordinal ?: -1 }, wide = true) { settings.difficulty = Difficulty.entries[it] }, onInfo = aboutLimits),
-        )
         val strap = ui.card(
             // The saved strap stays until another is picked; Cancel leaves the link as it was.
             ui.setting(str(R.string.settings_strap), settings.deviceName ?: str(R.string.no_strap),
@@ -54,10 +59,6 @@ class SettingsDialog(private val activity: Activity, private val settings: Setti
         )
 
         val more = listOfNotNull(
-            ui.setting(str(R.string.settings_lift), str(R.string.settings_lift_note), ui.stepper(str(R.string.settings_lift), { "${settings.floorBpm}" },
-                { settings.stepFloor(-1) }, { settings.stepFloor(1) }), onInfo = aboutLimits),
-            ui.setting(str(R.string.settings_ceiling), str(R.string.settings_ceiling_note), ui.stepper(str(R.string.settings_ceiling), { "${settings.ceilingBpm}" },
-                { settings.stepCeiling(-1) }, { settings.stepCeiling(1) }), onInfo = aboutLimits),
             ui.setting(str(R.string.settings_scene), str(R.string.settings_scene_note), ui.stepper(str(R.string.settings_scene), { "${settings.sceneSeed}" },
                 { settings.stepScene(-1) }, { settings.stepScene(1) })),
             ui.setting(str(R.string.settings_save_csv), str(R.string.settings_save_csv_note), ui.onOff(settings.saveCsv) { settings.saveCsv = it }),
@@ -79,7 +80,7 @@ class SettingsDialog(private val activity: Activity, private val settings: Setti
         val guide = ui.card(ui.setting(str(R.string.guide_title), str(R.string.settings_guide_note), ui.small(str(R.string.open)).apply { setOnClickListener { actions.showGuide() } }))
 
         ui.refresh()
-        dialog = ui.fullScreen(activity, str(R.string.settings), listOf(breathing, game, strap, advanced, guide))
+        dialog = ui.fullScreen(activity, str(R.string.settings), listOf(balloon, breathing, strap, advanced, guide))
         dialog.setOnDismissListener { actions.closed() }
         dialog.show()
     }

@@ -101,6 +101,7 @@ class SessionControllerTest {
         c.stop(5.5)
         assertEquals(SessionRecord.KIND_TRAINING, saved.last().kind)
         assertNull(saved.last().rfEstimateBpm)
+        assertEquals(BalloonLimits(0, 15), saved.last().limits)
     }
 
     @Test fun startWallIsTheWallClockAtStartAndEveryRowCarriesIt() {

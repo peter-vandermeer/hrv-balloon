@@ -106,8 +106,8 @@ HRV is often quoted as RMSSD, the root mean square of differences between consec
 | Breathe in : out | 50 : 50 | or 40 : 60 |
 | Vibration | on | |
 | Difficulty | Easy | sets both limits below: Easy 1 and 6, Medium 2 and 9, Hard 3 and 12 |
-| Advanced: Balloon lift (lift threshold), HR swing in beats/min | 1 | swing below this stays grounded |
-| Advanced: Sky ceiling, HR swing in beats/min | 6 | swing at or above this is at the top |
+| Balloon lift (lift threshold), HR swing in beats/min | 1 | swing below this stays grounded |
+| Sky ceiling, HR swing in beats/min | 6 | swing at or above this is at the top |
 | Advanced: Save raw data, to Download/HRV | off | per-beat file, see below |
 | Advanced: Scenery | 7 | 1–99; each number draws another landscape |
 
@@ -121,7 +121,7 @@ Session length is fixed at 15 minutes, short enough to do daily; a resonance sea
 
 Nothing leaves the phone. The Guide's version card opens the releases page in your browser; the app itself never goes online.
 
-- **History.** `sessions.csv` in app-private storage, shown on the History screen and the per-session results card. Its first line names the format version (`# hrv-sessions v3`) and the next names the columns, which are read by name. A session gets a row when it ends and one each time you leave the app while it runs; rows are only ever added, and the last row for a `start_ms` is the session's record. Format v3 adds a `coherence` column. The older one-line-per-session `sessions.txt` is converted once and kept as `sessions.v1.txt`, and a v2 file is upgraded once, the first time 2.8 opens Ranks or saves a session, and kept as `sessions.v2.csv`. If storage runs out mid-write, a half-written row is skipped and the next row starts on its own line; if a session's last row cannot be written, the app says so when the session ends. The rolling RMSSD behind the card's graph, one value every 5 s, is kept beside it in `rmssd.csv`; sessions saved before that have no graph.
+- **History.** `sessions.csv` in app-private storage, shown on the History screen and the per-session results card. Its first line names the format version (`# hrv-sessions v3`) and the next names the columns, which are read by name. A session gets a row when it ends and one each time you leave the app while it runs; rows are only ever added, and the last row for a `start_ms` is the session's record. Format v3 adds a `coherence` column. The older one-line-per-session `sessions.txt` is converted once and kept as `sessions.v1.txt`, and a v2 file is upgraded once, the first time 2.8 opens Ranks or saves a session, and kept as `sessions.v2.csv`. If storage runs out mid-write, a half-written row is skipped and the next row starts on its own line; if a session's last row cannot be written, the app says so when the session ends. The rolling RMSSD behind the card's graph, one value every 5 s, is kept beside it in `rmssd.csv`; sessions saved before that have no graph. The balloon limits each session was played at are kept the same way in `limits.csv`.
 - **CSV** (optional). `Download/HRV/hrv_YYYYMMDD_HHMMSS.csv`, flushed after every row so a crash loses nothing; if storage runs out, the file stops there, the session goes on, and the app says so when it ends. Header lines `# key=value` give `app_version`, `device_address`, `device_name`, `start`, `rate_bpm`, `inhale_fraction`, `duration`, `floor_bpm`, `ceiling_bpm`, and `rf_estimate_bpm` when a resonance search started from a height estimate. Then:
 
   ```

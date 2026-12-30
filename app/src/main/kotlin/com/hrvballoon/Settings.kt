@@ -11,7 +11,14 @@ interface Prefs {
 }
 
 /** The balloon's limits as one choice: the heart-rate swing (bpm) that lifts it and the one that takes it to the top. */
-enum class Difficulty(val floorBpm: Int, val ceilingBpm: Int) { EASY(1, 6), MEDIUM(2, 9), HARD(3, 12) }
+enum class Difficulty(val floorBpm: Int, val ceilingBpm: Int) {
+    EASY(1, 6), MEDIUM(2, 9), HARD(3, 12);
+
+    companion object {
+        /** The level with exactly these limits, or null for the user's own. */
+        fun of(floorBpm: Int, ceilingBpm: Int) = entries.firstOrNull { it.floorBpm == floorBpm && it.ceilingBpm == ceilingBpm }
+    }
+}
 
 class Settings(private val p: Prefs) {
 
@@ -44,7 +51,7 @@ class Settings(private val p: Prefs) {
 
     /** Null when the limits were set one by one to something else. */
     var difficulty: Difficulty?
-        get() = Difficulty.entries.firstOrNull { it.floorBpm == floorBpm && it.ceilingBpm == ceilingBpm }
+        get() = Difficulty.of(floorBpm, ceilingBpm)
         set(v) { if (v != null) { floorBpm = v.floorBpm; ceilingBpm = v.ceilingBpm } }
 
     /** Advice turned down: not repeated in the same direction until the limits change. */

@@ -5,7 +5,7 @@ import com.hrvballoon.core.SessionRecord
 
 /** After a session: other balloon limits worth trying, because nearly every possible star was earned ([harder]) or none. */
 data class LimitAdvice(val harder: Boolean, val floorBpm: Int, val ceilingBpm: Int, val stars: Int, val possible: Int) {
-    val difficulty get() = Difficulty.entries.firstOrNull { it.floorBpm == floorBpm && it.ceilingBpm == ceilingBpm }
+    val difficulty get() = Difficulty.of(floorBpm, ceilingBpm)
 
     companion object {
         /** Shorter sessions say too little. */

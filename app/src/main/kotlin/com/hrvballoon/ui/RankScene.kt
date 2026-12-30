@@ -1,5 +1,7 @@
 package com.hrvballoon.ui
 
+import com.hrvballoon.Difficulty
+import com.hrvballoon.core.BalloonLimits
 import com.hrvballoon.core.RfSearch
 import com.hrvballoon.core.RmssdTrace
 import com.hrvballoon.core.SessionRecord
@@ -184,7 +186,7 @@ class RankScene(val w: Int, val h: Int, private val t: SceneText, seed: Long = 1
     }
 
     /**
-     * End-of-session card. Training: hero star count (2×), star rank, lifetime total and date.
+     * End-of-session card. Training: hero star count (2×), the balloon limits it was played at (when saved), star rank, lifetime total and date.
      * Search: the found rate as hero only when converged, "no clear peak" with the rate the search kept, or an honest "incomplete";
      * then the probe chart. [offer]: the card ends with "tap to use" its rate.
      */
@@ -195,7 +197,9 @@ class RankScene(val w: Int, val h: Int, private val t: SceneText, seed: Long = 1
     ): IntArray {
         backdrop(timeMs)
         surface(0, 0, w, 17, SURFACE)
-        surface(4, 18, w - 4, 47, SURFACE)
+        val limits = r.limits?.takeUnless { r.isSearch }?.let(::limitsLine)
+        val dy = if (limits != null) LIMITS_H else 0   // the line pushes the rest of the card down
+        surface(4, 18, w - 4, 47 + dy, SURFACE)
         text(centred(t.sessionDone), 8, t.sessionDone, titleColor(timeMs))
         drawQuestion(w - 12, 8, TEXT, SURFACE) { x, y, c -> put(x, y, c) }
         if (r.isSearch) {
@@ -231,21 +235,28 @@ class RankScene(val w: Int, val h: Int, private val t: SceneText, seed: Long = 1
                 rankPos == 1 -> if (total > 1) String.format(Locale.ROOT, t.mostStars, total) else t.firstSession
                 else -> String.format(Locale.ROOT, t.rankOf, rankPos, total)
             }
-            text(centred(line), 38, line, if (!r.ranked) DIM else if (rankPos == 1) HIGHLIGHT else TEXT)
+            limits?.let { text(centred(it), 38, it, TEXT) }
+            text(centred(line), 38 + dy, line, if (!r.ranked) DIM else if (rankPos == 1) HIGHLIGHT else TEXT)
             val stats = r.meanShape?.let { String.format(Locale.ROOT, t.rhythm, (it * 100).roundToInt()) }
             val coherence = r.coherence?.takeIf { week != null }
-            val bottom = if (coherence != null) STRIP_PANEL_BOTTOM else if (stats != null) 98 else 82
-            surface(4, 48, w - 4, bottom, SURFACE)
+            val bottom = (if (coherence != null) STRIP_PANEL_BOTTOM else if (stats != null) 98 else 82) + dy
+            surface(4, 48 + dy, w - 4, bottom, SURFACE)
             rmssdPanel(r, bottom, h - 22)
             val lifetime = String.format(Locale.ROOT, t.lifetime, lifetimeStars)
-            text(centred(lifetime), 54, lifetime, TEXT)
+            text(centred(lifetime), 54 + dy, lifetime, TEXT)
             val whenAt = fullFmt.format(at(r))
-            text(centred(whenAt), 70, whenAt, DIM)
-            stats?.let { text(centred(it), 86, it, TEXT) }
-            if (coherence != null) strip(coherence, week!!)
+            text(centred(whenAt), 70 + dy, whenAt, DIM)
+            stats?.let { text(centred(it), 86 + dy, it, TEXT) }
+            if (coherence != null) strip(coherence, week!!, dy)
             text(centred(t.tapForRanks), h - 20, t.tapForRanks, DIM)
         }
         return frame
+    }
+
+    /** "EASY:  LIFT 1  CEILING 6", or only the limits when they are no level's. */
+    private fun limitsLine(l: BalloonLimits): String {
+        val line = String.format(Locale.ROOT, t.limits, l.floorBpm, l.ceilingBpm)
+        return Difficulty.of(l.floorBpm, l.ceilingBpm)?.let { String.format(Locale.ROOT, t.limitsLevel, t.levels[it.ordinal], line) } ?: line
     }
 
     /** The whole session's RMSSD on its own plate under the card, always with the condition it was measured in, then its graph, ending above [limit]; nothing when there is none. */
@@ -308,20 +319,21 @@ class RankScene(val w: Int, val h: Int, private val t: SceneText, seed: Long = 1
     }
 
     /** Training card: the session's coherence, then seven day bars (0-6 scale, the last day highlighted, a dash for no practice), initials and the week's median. */
-    private fun strip(coherence: Double, week: Trend) {
+    private fun strip(coherence: Double, week: Trend, dy: Int) {
+        val base = STRIP_BASE + dy
         val line = String.format(Locale.ROOT, t.coherence, coherence)
-        text(centred(line), COH_Y, line, TEXT)
+        text(centred(line), COH_Y + dy, line, TEXT)
         val left = (w - (7 * STRIP_PITCH - STRIP_GAP)) / 2
         for ((i, bin) in week.bins.withIndex()) {
             val x = left + i * STRIP_PITCH
             val today = i == week.bins.lastIndex
             val v = bin.value
-            if (v == null) surface(x + 4, STRIP_BASE - 1, x + 8, STRIP_BASE, DIM)
-            else surface(x, STRIP_BASE - stripBarHeight(v), x + STRIP_BAR, STRIP_BASE, if (today) HIGHLIGHT else BAR)
+            if (v == null) surface(x + 4, base - 1, x + 8, base, DIM)
+            else surface(x, base - stripBarHeight(v), x + STRIP_BAR, base, if (today) HIGHLIGHT else BAR)
             val initial = t.dayInitials[bin.start.dayOfWeek.value - 1].toString()
-            text(x + (STRIP_BAR - PixelFont.width(initial)) / 2, STRIP_BASE + 3, initial, if (today) HIGHLIGHT else DIM)
+            text(x + (STRIP_BAR - PixelFont.width(initial)) / 2, base + 3, initial, if (today) HIGHLIGHT else DIM)
         }
-        week.median?.let { String.format(Locale.ROOT, t.weekMedian, it).let { m -> text(centred(m), STRIP_BASE + 13, m, TEXT) } }
+        week.median?.let { String.format(Locale.ROOT, t.weekMedian, it).let { m -> text(centred(m), base + 13, m, TEXT) } }
     }
 
     /** Bar height in px for a coherence on the fixed 0-6 scale; a day with practice is at least 2 px, so it never looks like the 1 px dash. */
@@ -535,6 +547,7 @@ class RankScene(val w: Int, val h: Int, private val t: SceneText, seed: Long = 1
         private const val PLOT_TOP = 64
         private const val PLOT_BASE = 120
         private const val PANEL_BOTTOM = 143
+        private const val LIMITS_H = 10   // the line with the balloon limits on the results card
         // Results card strip: 7 bars of STRIP_BAR px every STRIP_PITCH px, 0-6 over STRIP_H px up from STRIP_BASE.
         private const val COH_Y = 102
         private const val STRIP_BAR = 12

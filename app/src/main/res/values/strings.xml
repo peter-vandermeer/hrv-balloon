@@ -55,7 +55,7 @@
     <string name="show">Show</string>
     <string name="hide">Hide</string>
     <string name="settings_advanced">Advanced</string>
-    <string name="settings_advanced_note">Exact limits, scenery, raw data</string>
+    <string name="settings_advanced_note">Scenery, raw data, forget strap</string>
     <string name="settings_lift_note">Heart-rate swing that lifts the balloon, beats/min</string>
     <string name="settings_ceiling_note">Swing that takes it to the top, beats/min</string>
     <string name="settings_scene_note">Each number is another landscape</string>
@@ -107,7 +107,7 @@
     <string name="a11y_card_help">About these numbers</string>
     <string name="a11y_none">No sessions yet</string>
     <string name="card_help_title">What these numbers mean</string>
-    <string name="card_help_text"><b>Stars</b>\nYour score: one for each 10 seconds in which the balloon touched the top. Lifetime counts all your sessions together.\n\n<b>Rhythm</b>\nHow closely your heart rate followed the breath guide, on average. At 100% it rises and falls as one smooth wave in time with the guide; a low number means it was uneven or out of time.\n\n<b>Coherence</b>\nHow much of the change in your heart rate sits in one steady wave, at whatever speed that wave has. 0 means scattered, and higher is steadier. Rhythm asks \"did it follow the guide?\"; coherence asks \"was it one clear wave at all?\". The bars are your last seven days, on a scale from 0 to 6, and a dash is a day without a score. This score is this app\'s own, so do not compare it with other apps.\n\n<b>HRV</b>\nHow much the time between heartbeats changes from beat to beat, in milliseconds, over the whole session (calculated with RMSSD). The graph shows the last 60 seconds at each moment, so it starts after the first minute. Sessions recorded before the graph was added have none.\n\nThere is no official good score for any of these. Compare them with your own earlier sessions, at the same difficulty and breathing speed.</string>
+    <string name="card_help_text"><b>Stars</b>\nYour score: one for each 10 seconds in which the balloon touched the top. Lifetime counts all your sessions together.\n\n<b>Lift and ceiling</b>\nThe difficulty you played at: the heart-rate swing that lifts the balloon, and the one that takes it to the top. With higher limits, stars are harder to earn. Sessions recorded before this was added do not show it.\n\n<b>Rhythm</b>\nHow closely your heart rate followed the breath guide, on average. At 100% it rises and falls as one smooth wave in time with the guide; a low number means it was uneven or out of time.\n\n<b>Coherence</b>\nHow much of the change in your heart rate sits in one steady wave, at whatever speed that wave has. 0 means scattered, and higher is steadier. Rhythm asks \"did it follow the guide?\"; coherence asks \"was it one clear wave at all?\". The bars are your last seven days, on a scale from 0 to 6, and a dash is a day without a score. This score is this app\'s own, so do not compare it with other apps.\n\n<b>HRV</b>\nHow much the time between heartbeats changes from beat to beat, in milliseconds, over the whole session (calculated with RMSSD). The graph shows the last 60 seconds at each moment, so it starts after the first minute. Sessions recorded before the graph was added have none.\n\nThere is no official good score for any of these. Compare them with your own earlier sessions, at the same difficulty and breathing speed.</string>
     <string name="card_help_search"><b>Find resonance</b>\nThe session tried several breathing speeds to find the one at which your heart rate swings the most. The big number is the result, in breaths a minute.\n\n<b>The chart</b>\nEach dot is one speed it tried: the higher the dot, the bigger and smoother the swing. The diamond is the best single try. The curve is the best fit through all of them, the shaded band is how much tries normally vary, and the dashed line is the speed the search settled on. A flat curve means that no speed stood out.\n\n<b>HRV</b>\nHow much the time between heartbeats changes from beat to beat, in milliseconds, over the whole session (calculated with RMSSD).\n\nOne search is only an estimate, and your rate can shift slowly over time, so repeat it every week or two.</string>
     <string name="guide_title">Guide</string>
     <string name="open">Open</string>
@@ -152,6 +152,7 @@
     <string name="a11y_session_done">Session done. %1$s, %2$s. %3$s.%4$s Double-tap for the table.</string>
     <string name="a11y_rmssd">" HRV %d milliseconds during paced breathing."</string>
     <string name="a11y_rmssd_graph">" Over the session its 60-second value ranged from %1$d to %2$d."</string>
+    <string name="a11y_limits">" with balloon lift %1$d and sky ceiling %2$d"</string>
     <string name="a11y_rank">number %1$d of %2$d by stars</string>
     <string name="a11y_not_ranked">not ranked</string>
     <string name="a11y_trend">Coherence, last %1$d days: median %2$s on %3$d of %1$d days%4$s.</string>
@@ -224,6 +225,11 @@
     <string name="scene_back_to_skip">BACK TO SKIP</string>
     <string name="scene_tap_for_ranks">TAP FOR HISTORY</string>
     <string name="scene_stars">STARS *%d</string>
+    <string name="scene_limits">"LIFT %1$d  CEILING %2$d"</string>
+    <string name="scene_limits_level">"%1$s:  %2$s"</string>
+    <string name="scene_level_easy">EASY</string>
+    <string name="scene_level_medium">MEDIUM</string>
+    <string name="scene_level_hard">HARD</string>
     <string name="scene_not_ranked">NOT RANKED - UNDER 2 MIN</string>
     <string name="scene_most_stars">"MOST STARS  #1 OF %d"</string>
     <string name="scene_first_session">FIRST SESSION</string>

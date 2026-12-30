@@ -4,6 +4,7 @@ import java.io.OutputStream
 import java.time.OffsetDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlin.math.roundToInt
 
 /** Everything a session needs from the settings, read once at Start. */
 class SessionSetup(
@@ -32,6 +33,7 @@ class SessionController(
     private var csvName = ""
     private var search = false
     private var estimate: Double? = null
+    private var limits: BalloonLimits? = null
     private var startElapsed = 0L
 
     val running get() = engine != null
@@ -79,6 +81,7 @@ class SessionController(
         startWall = wallClock()
         engine = SessionEngine(config, writer)
         estimate = setup.estimateBpm
+        limits = BalloonLimits(setup.floorBpm.roundToInt(), setup.ceilingBpm.roundToInt())
         return true
     }
 
@@ -125,7 +128,7 @@ class SessionController(
     private fun save(e: SessionEngine, summary: Summary, endAtMs: Long, currentRate: Double): Triple<SessionOutcome, Boolean, SessionRecord> {
         val finalRate = e.pacer.rateAt(endAtMs.toDouble())   // exclude any change still waiting for the next inhale
         val outcome = sessionOutcome(search, finalRate, currentRate, summary.rfBest, summary.rfConverged, summary.rfNoPeak, summary.rfProbes)
-        val record = SessionRecord.of(startWall, summary, outcome, search, estimate)
+        val record = SessionRecord.of(startWall, summary, outcome, search, estimate, limits)
         return Triple(outcome, checkpoint(record), record)
     }
 

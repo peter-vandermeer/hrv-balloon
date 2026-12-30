@@ -1,5 +1,6 @@
 package com.hrvballoon
 
+import com.hrvballoon.core.BalloonLimits
 import com.hrvballoon.core.RmssdTrace
 import com.hrvballoon.core.SessionHistory
 import com.hrvballoon.core.SessionRecord
@@ -11,18 +12,26 @@ import java.io.IOException
  * Session history in [dir] (app-private storage): sessions.csv in the [SessionHistory] format. An old sessions.txt
  * (version 1) is migrated once, through a temporary file, and kept as sessions.v1.txt. A version-2 sessions.csv is
  * upgraded the same way and kept as sessions.v2.csv; while the upgrade fails, rows keep the file's own version.
- * The rolling RMSSD of each session goes to rmssd.csv ([RmssdTrace]).
+ * The rolling RMSSD of each session goes to rmssd.csv ([RmssdTrace]), its balloon limits to limits.csv ([BalloonLimits]).
  */
 class SessionStore(private val dir: File, private val toV3: (String) -> String? = SessionHistory::toV3) {
     private val file = File(dir, "sessions.csv")
     private val traces = File(dir, "rmssd.csv")
+    private val limits = File(dir, "limits.csv")
 
     fun load(): List<SessionRecord> {
         migrate()
         val records = if (file.exists()) SessionHistory.parse(file.readText()) else return emptyList()
-        val byStart = try { if (traces.exists()) RmssdTrace.parse(traces.readText()) else emptyMap() } catch (_: IOException) { emptyMap() }
-        return records.map { r -> byStart[r.startMs]?.let { r.copy(rmssdTrace = it) } ?: r }
+        val traceOf = beside(traces, RmssdTrace::parse)
+        val limitsOf = beside(limits, BalloonLimits::parse)
+        return records.map { it.copy(rmssdTrace = traceOf[it.startMs] ?: emptyList(), limits = limitsOf[it.startMs]) }
     }
+
+    /** A file kept beside the history; without it, or when it cannot be read, the sessions only lack what it holds. */
+    private fun <T> beside(f: File, parse: (String) -> Map<Long, T>) = try { if (f.exists()) parse(f.readText()) else emptyMap() } catch (_: IOException) { emptyMap() }
+
+    /** The leading break ends a cut-off line. A failed write loses only this extra; the session itself is saved. */
+    private fun appendBeside(f: File, row: String) = try { f.appendText("\n" + row + "\n") } catch (_: IOException) {}
 
     fun append(record: SessionRecord) {
         migrate()
@@ -30,9 +39,8 @@ class SessionStore(private val dir: File, private val toV3: (String) -> String? 
         if (text.isEmpty()) file.writeText(SessionHistory.header())
         else if (!text.endsWith("\n")) file.appendText("\n")   // a cut-off row must not swallow this one
         file.appendText(SessionHistory.row(record, SessionHistory.isV2(text)) + "\n")
-        if (record.rmssdTrace.any { it != null }) try {
-            traces.appendText("\n" + RmssdTrace.row(record.startMs, record.rmssdTrace) + "\n")   // the leading break ends a cut-off line
-        } catch (_: IOException) {}   // only the graph is lost; the session itself is saved
+        if (record.rmssdTrace.any { it != null }) appendBeside(traces, RmssdTrace.row(record.startMs, record.rmssdTrace))
+        record.limits?.let { appendBeside(limits, BalloonLimits.row(record.startMs, it)) }
     }
 
     /** As [append], for rows saved mid-session and at its end: a failed write (storage full) must not crash or end the session. */

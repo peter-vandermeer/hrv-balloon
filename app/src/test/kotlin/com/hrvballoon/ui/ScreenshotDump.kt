@@ -73,6 +73,10 @@ class ScreenshotDump {
         save("u_card_graph", ranks.renderResult(graphed, 2, records.size, records[0], 5_000, 212, week = week))
         RankScene(180, 380, TestText.scene).let { s -> save("u_card_graph_tall", s.renderResult(graphed, 2, records.size, records[0], 5_000, 212, week = week), 180, 380) }
 
+        val limited = graphed.copy(limits = com.hrvballoon.core.BalloonLimits(1, 6))
+        save("u_card_limits", ranks.renderResult(limited, 2, records.size, records[0], 5_000, 212, week = week))
+        RankScene(180, 380, TestText.scene).let { s -> save("u_card_limits_tall", s.renderResult(limited, 2, records.size, records[0], 5_000, 212, week = week), 180, 380) }
+
         // 2.8: the coherence strip and the TREND page, for the owner's approval.
         val now = Instant.parse("2026-11-22T12:00:00Z").toEpochMilli()
         fun point(ago: Int, c: Double) = TrendPoint(now - ago * day, 900_000, c)

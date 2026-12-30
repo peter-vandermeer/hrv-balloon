@@ -21,6 +21,8 @@ data class SessionRecord(
     val coherence: Double? = null,
     /** The rolling RMSSD over the session (see [RmssdTrace]), stored beside the history file; empty for sessions saved before it was kept. */
     val rmssdTrace: List<Double?> = emptyList(),
+    /** The balloon limits it was played at, stored beside the history file; null for sessions saved before they were kept. */
+    val limits: BalloonLimits? = null,
 ) {
     /** Effective amplitude in bpm, retained for history and resonance-search comparisons. */
     val score get() = (meanP ?: 0.0) * (meanShape ?: 0.0)
@@ -45,10 +47,10 @@ data class SessionRecord(
         const val KIND_RF_NO_PEAK = 3
 
         /** The record a finished session saves; the starting estimate belongs to a search only. */
-        fun of(startMs: Long, summary: Summary, outcome: SessionOutcome, wasSearch: Boolean, estimate: Double?) = SessionRecord(
+        fun of(startMs: Long, summary: Summary, outcome: SessionOutcome, wasSearch: Boolean, estimate: Double?, limits: BalloonLimits? = null) = SessionRecord(
             startMs, summary.durationMs, outcome.rateBpm, summary.meanP, summary.meanShape, summary.stars, summary.meanHr,
             summary.rejectedPct, summary.validMs, summary.rmssd, summary.sdnn, summary.beats, outcome.kind, summary.rfProbes,
-            if (wasSearch) estimate else null, summary.coherence, summary.rmssdTrace,
+            if (wasSearch) estimate else null, summary.coherence, summary.rmssdTrace, limits,
         )
 
         /** Accepts the current 14-field line and the older 13-, 12- and 8-field ones (8 = fully valid, no RMSSD/SDNN/beats). */
