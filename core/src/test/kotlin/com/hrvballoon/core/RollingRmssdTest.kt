@@ -48,6 +48,36 @@ class RollingRmssdTest {
         assertEquals(40.0, live, 1.0)
     }
 
+    @Test fun theTraceStartsWithTheFirstFullWindowAndFollowsTheLiveValue() {
+        val e = engine()
+        val live = e.beats(1..100).rmssd!!
+        val trace = e.snapshot(100_000).rmssdTrace
+        assertEquals(21, trace.size)   // t = 0, 5, ... 100 s
+        val first = trace.indexOfFirst { it != null }
+        assertEquals(true, first * RmssdTrace.STEP_MS in 60_000..65_000)
+        assertEquals(true, trace.drop(first).all { it != null })
+        assertEquals(live, trace.last()!!, 1e-9)
+    }
+
+    @Test fun theTraceIsEmptyWhileTheSignalIsLostOrTheAppIsAway() {
+        val e = engine()
+        e.beats(1..80)
+        e.tick(90_000)
+        assertNull(e.snapshot(90_000).rmssdTrace.last())
+        val away = engine()
+        away.beats(1..80)
+        away.pause(80_500)
+        away.beats(81..90)
+        val trace = away.snapshot(90_000).rmssdTrace
+        assertEquals(listOf(true, false, false), trace.takeLast(3).map { it != null })
+    }
+
+    @Test fun aTraceSurvivesItsFileAndTheLastSaveCounts() {
+        val text = RmssdTrace.row(7, listOf(null, 41.5)) + "\n" + "garbage\n" + RmssdTrace.row(8, listOf(30.0)) + "\n" + RmssdTrace.row(7, listOf(null, 41.5, null, 44.25))
+        assertEquals(mapOf(7L to listOf(null, 41.5, null, 44.25), 8L to listOf(30.0)), RmssdTrace.parse(text))
+        assertEquals(emptyMap<Long, List<Double?>>(), RmssdTrace.parse(""))
+    }
+
     @Test fun aLostSignalHidesTheValue() {
         val e = engine()
         e.beats(1..50)

@@ -19,6 +19,8 @@ data class SessionRecord(
     val rfEstimateBpm: Double? = null,
     /** Heart-rate coherence of the session (format v3); null in older rows and when not measured. */
     val coherence: Double? = null,
+    /** The rolling RMSSD over the session (see [RmssdTrace]), stored beside the history file; empty for sessions saved before it was kept. */
+    val rmssdTrace: List<Double?> = emptyList(),
 ) {
     /** Effective amplitude in bpm, retained for history and resonance-search comparisons. */
     val score get() = (meanP ?: 0.0) * (meanShape ?: 0.0)
@@ -46,7 +48,7 @@ data class SessionRecord(
         fun of(startMs: Long, summary: Summary, outcome: SessionOutcome, wasSearch: Boolean, estimate: Double?) = SessionRecord(
             startMs, summary.durationMs, outcome.rateBpm, summary.meanP, summary.meanShape, summary.stars, summary.meanHr,
             summary.rejectedPct, summary.validMs, summary.rmssd, summary.sdnn, summary.beats, outcome.kind, summary.rfProbes,
-            if (wasSearch) estimate else null, summary.coherence,
+            if (wasSearch) estimate else null, summary.coherence, summary.rmssdTrace,
         )
 
         /** Accepts the current 14-field line and the older 13-, 12- and 8-field ones (8 = fully valid, no RMSSD/SDNN/beats). */

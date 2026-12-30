@@ -1,5 +1,6 @@
 package com.hrvballoon
 
+import com.hrvballoon.core.RmssdTrace
 import com.hrvballoon.core.SessionHistory
 import com.hrvballoon.core.SessionRecord
 import java.io.File
@@ -10,13 +11,17 @@ import java.io.IOException
  * Session history in [dir] (app-private storage): sessions.csv in the [SessionHistory] format. An old sessions.txt
  * (version 1) is migrated once, through a temporary file, and kept as sessions.v1.txt. A version-2 sessions.csv is
  * upgraded the same way and kept as sessions.v2.csv; while the upgrade fails, rows keep the file's own version.
+ * The rolling RMSSD of each session goes to rmssd.csv ([RmssdTrace]).
  */
 class SessionStore(private val dir: File, private val toV3: (String) -> String? = SessionHistory::toV3) {
     private val file = File(dir, "sessions.csv")
+    private val traces = File(dir, "rmssd.csv")
 
     fun load(): List<SessionRecord> {
         migrate()
-        return if (file.exists()) SessionHistory.parse(file.readText()) else emptyList()
+        val records = if (file.exists()) SessionHistory.parse(file.readText()) else return emptyList()
+        val byStart = try { if (traces.exists()) RmssdTrace.parse(traces.readText()) else emptyMap() } catch (_: IOException) { emptyMap() }
+        return records.map { r -> byStart[r.startMs]?.let { r.copy(rmssdTrace = it) } ?: r }
     }
 
     fun append(record: SessionRecord) {
@@ -25,6 +30,9 @@ class SessionStore(private val dir: File, private val toV3: (String) -> String? 
         if (text.isEmpty()) file.writeText(SessionHistory.header())
         else if (!text.endsWith("\n")) file.appendText("\n")   // a cut-off row must not swallow this one
         file.appendText(SessionHistory.row(record, SessionHistory.isV2(text)) + "\n")
+        if (record.rmssdTrace.any { it != null }) try {
+            traces.appendText("\n" + RmssdTrace.row(record.startMs, record.rmssdTrace) + "\n")   // the leading break ends a cut-off line
+        } catch (_: IOException) {}   // only the graph is lost; the session itself is saved
     }
 
     /** As [append], for rows saved mid-session and at its end: a failed write (storage full) must not crash or end the session. */

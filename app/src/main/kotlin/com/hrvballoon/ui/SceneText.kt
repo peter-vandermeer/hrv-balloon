@@ -18,6 +18,8 @@ class SceneText(get: (Int) -> String) {
     val rmssdNote = get(R.string.scene_rmssd_note)
     val rmssd = get(R.string.scene_rmssd)
     val paced = get(R.string.scene_paced)
+    val rmssdGraph = get(R.string.scene_rmssd_graph)
+    val axisMinutes = get(R.string.scene_axis_minutes)
     val noRanked = get(R.string.scene_no_ranked)
     val noSessions = get(R.string.scene_no_sessions)
     val minToRank = get(R.string.scene_min_to_rank)

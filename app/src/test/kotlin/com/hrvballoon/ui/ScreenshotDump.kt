@@ -17,8 +17,8 @@ import org.junit.Test
 class ScreenshotDump {
     @Test fun dump() {
         val dir = System.getenv("SCENE_DUMP_DIR") ?: return
-        fun save(name: String, px: IntArray) = File(dir, "$name.ppm").outputStream().use { out ->
-            out.write("P6\n$W $H\n255\n".toByteArray())
+        fun save(name: String, px: IntArray, w: Int = W, h: Int = H) = File(dir, "$name.ppm").outputStream().use { out ->
+            out.write("P6\n$w $h\n255\n".toByteArray())
             for (p in px) out.write(byteArrayOf((p shr 16).toByte(), (p shr 8).toByte(), p.toByte()))
         }
         val period = 60_000 / 5.5   // the default 5.5 breaths/min, inhale 50:50
@@ -67,6 +67,11 @@ class ScreenshotDump {
         val shown = records[1].copy(coherence = 2.7)
         val weekAt = listOf(2.1, 2.8, 1.9, 3.4, 4.1, 2.5, 2.7).mapIndexed { i, c -> TrendPoint(shown.startMs - (6 - i) * day, 900_000, c) }
         save("result", ranks.renderResult(shown, 2, records.size, records[0], 5_000, 212, week = coherenceTrend(weekAt, shown.startMs, ZoneOffset.UTC, TrendPeriod.D7)))
+
+        val graphed = shown.copy(rmssdTrace = List(181) { i -> if (i < 13 || i in 92..97) null else 44 + 9 * kotlin.math.sin(i / 17.0) + 3 * kotlin.math.sin(i / 3.0) + i / 20.0 })
+        val week = coherenceTrend(weekAt, shown.startMs, ZoneOffset.UTC, TrendPeriod.D7)
+        save("u_card_graph", ranks.renderResult(graphed, 2, records.size, records[0], 5_000, 212, week = week))
+        RankScene(180, 380, TestText.scene).let { s -> save("u_card_graph_tall", s.renderResult(graphed, 2, records.size, records[0], 5_000, 212, week = week), 180, 380) }
 
         // 2.8: the coherence strip and the TREND page, for the owner's approval.
         val now = Instant.parse("2026-11-22T12:00:00Z").toEpochMilli()

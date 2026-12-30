@@ -16,6 +16,8 @@ class Summary(
     val rfProbes: List<Pair<Double, Double>>,
     /** Heart-rate coherence of the session, when one was measured. */
     val coherence: Double? = null,
+    /** The rolling RMSSD over the session, see [RmssdTrace]. */
+    val rmssdTrace: List<Double?> = emptyList(),
 )
 
 /** Root mean square of [count] successive differences whose squares add up to [sumSq]. */
@@ -45,6 +47,7 @@ class SummaryAccumulator {
     var rfNoPeak = false
     var rfProbes: List<Pair<Double, Double>> = emptyList()
     var coherence: Double? = null
+    var rmssdTrace: List<Double?> = emptyList()
 
     /** Returns the successive difference (ms) this beat adds to RMSSD, or null when it adds none. */
     fun addBeat(rrMs: Double, accepted: Boolean): Double? {
@@ -102,5 +105,6 @@ class SummaryAccumulator {
         rfNoPeak = rfNoPeak,
         rfProbes = rfProbes,
         coherence = coherence,
+        rmssdTrace = rmssdTrace,
     )
 }

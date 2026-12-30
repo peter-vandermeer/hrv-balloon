@@ -1,6 +1,7 @@
 package com.hrvballoon.ui
 
 import com.hrvballoon.core.RfSearch
+import com.hrvballoon.core.RmssdTrace
 import com.hrvballoon.core.SessionRecord
 import com.hrvballoon.core.Trend
 import com.hrvballoon.core.TrendPeriod
@@ -123,7 +124,7 @@ class RankScene(val w: Int, val h: Int, private val t: SceneText, seed: Long = 1
             }
             sub?.let { text(centred(it), 38, it, DIM) }
             probeChart(r, converged)
-            rmssdPanel(r, PANEL_BOTTOM)
+            rmssdPanel(r, PANEL_BOTTOM, if (offer) h - 32 else h - 22)
             if (offer) {
                 val use = String.format(Locale.ROOT, t.tapToUse, r.rateBpm)
                 text(centred(use), h - 30, use, HIGHLIGHT)
@@ -143,7 +144,7 @@ class RankScene(val w: Int, val h: Int, private val t: SceneText, seed: Long = 1
             val coherence = r.coherence?.takeIf { week != null }
             val bottom = if (coherence != null) STRIP_PANEL_BOTTOM else if (stats != null) 98 else 82
             surface(4, 48, w - 4, bottom, SURFACE)
-            rmssdPanel(r, bottom)
+            rmssdPanel(r, bottom, h - 22)
             val lifetime = String.format(Locale.ROOT, t.lifetime, lifetimeStars)
             text(centred(lifetime), 54, lifetime, TEXT)
             val whenAt = fullFmt.format(Instant.ofEpochMilli(r.startMs).atZone(zone ?: ZoneId.systemDefault()))
@@ -155,13 +156,54 @@ class RankScene(val w: Int, val h: Int, private val t: SceneText, seed: Long = 1
         return frame
     }
 
-    /** The whole session's RMSSD on its own plate under the card, always with the condition it was measured in; nothing when there is none. */
-    private fun rmssdPanel(r: SessionRecord, cardBottom: Int) {
+    /** The whole session's RMSSD on its own plate under the card, always with the condition it was measured in, then its graph, ending above [limit]; nothing when there is none. */
+    private fun rmssdPanel(r: SessionRecord, cardBottom: Int, limit: Int) {
         val line = String.format(Locale.ROOT, t.rmssd, (r.rmssd ?: return).roundToInt())
         val top = cardBottom + 1
         surface(4, top, w - 4, top + 30, SURFACE)
         text(centred(line, 2), top + 5, line, TEXT, 2)
         text(centred(t.paced), top + 21, t.paced, DIM)
+        rmssdGraph(r, top + 31, limit)
+    }
+
+    /**
+     * The rolling 60 s RMSSD against session time, on a scale that fits it (tens, at least 20 ms); the time before the first
+     * full window and any signal loss stay empty. Left out without two values, or on a screen too short for it.
+     */
+    private fun rmssdGraph(r: SessionRecord, top: Int, limit: Int) {
+        val values = r.rmssdTrace.filterNotNull()
+        val plotTop = top + 14
+        val base = minOf(plotTop + RMSSD_PLOT_H, limit - 21)
+        if (values.size < 2 || r.durationMs <= 0 || base - plotTop < RMSSD_PLOT_MIN_H) return
+        surface(4, top - 1, w - 4, base + 21, SURFACE)
+        text(centred(t.rmssdGraph), top + 3, t.rmssdGraph, DIM)
+        val lo = floor(values.min() / 10).toInt() * 10
+        val hi = maxOf(lo + 20, ceil(values.max() / 10).toInt() * 10)
+        val x1 = w - 12
+        fun xOf(ms: Long) = PLOT_X + (ms.toDouble() / r.durationMs * (x1 - PLOT_X)).roundToInt().coerceAtMost(x1 - PLOT_X)
+        fun yOf(v: Double) = base - ((v - lo) / (hi - lo) * (base - plotTop)).roundToInt()
+        for (v in listOf(lo, (lo + hi) / 2, hi)) {
+            for (x in PLOT_X..x1) if (v == lo || (x - PLOT_X) % 4 == 0) put(x, yOf(v.toDouble()), SEPARATOR)
+            rightText(PLOT_X - 3, yOf(v.toDouble()) - 3, "$v", DIM)
+        }
+        val minutes = r.durationMs / 60_000
+        val step = longArrayOf(1, 2, 5, 10, 15, 30, 60).firstOrNull { minutes / it <= 5 } ?: (minutes / 5)
+        for (m in 0..minutes step step) {
+            val x = xOf(m * 60_000)
+            put(x, base + 1, SEPARATOR); put(x, base + 2, SEPARATOR)
+            "$m".let { text(x - PixelFont.width(it) / 2, base + 5, it, DIM) }
+        }
+        text((PLOT_X + x1 - PixelFont.width(t.axisMinutes)) / 2, base + 14, t.axisMinutes, DIM)
+        var prev: Pair<Int, Int>? = null
+        for ((i, v) in r.rmssdTrace.withIndex()) {
+            val at = v?.let { xOf(i * RmssdTrace.STEP_MS) to yOf(it) }
+            val from = prev
+            if (at != null) {
+                if (from == null || at.first == from.first) surface(at.first, minOf(at.second, from?.second ?: at.second), at.first + 1, maxOf(at.second, from?.second ?: at.second) + 1, HIGHLIGHT)
+                else segment(from.first, from.second, at.first, at.second, HIGHLIGHT)
+            }
+            prev = at
+        }
     }
 
     /** The tab row: BEST and TREND, one per half of the title bar; the active one in the drifting title colour, underlined. */
@@ -414,6 +456,8 @@ class RankScene(val w: Int, val h: Int, private val t: SceneText, seed: Long = 1
         private const val TREND_H = 72
         private const val TREND_BASE = 172
         private const val TREND_PANEL_BOTTOM = 190
+        private const val RMSSD_PLOT_H = 60
+        private const val RMSSD_PLOT_MIN_H = 24
         private val PERIODS = TrendPeriod.values()
         private val BAYER = intArrayOf(0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5)
         val NIGHT = intArrayOf(0xFF100F29.toInt(), 0xFF1A173C.toInt(), 0xFF27204F.toInt(), 0xFF38275F.toInt(), 0xFF4A316C.toInt(), 0xFF5F3A72.toInt())

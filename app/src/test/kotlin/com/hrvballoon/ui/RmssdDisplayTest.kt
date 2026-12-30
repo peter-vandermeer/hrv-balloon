@@ -69,6 +69,28 @@ class RmssdDisplayTest {
         assertTrue(px[110 * w + 8] != RankScene.SURFACE)
     }
 
+    @Test fun theCardDrawsTheRollingValuesWithGapsWhereThereAreNone() {
+        val scene = RankScene(w, 284, t)
+        val trace = List(61) { i -> if (i < 13 || i in 30..36) null else 40.0 + i % 7 }   // 5 min, a loss from 2:30 to 3:00
+        val columns = { r: SessionRecord ->
+            val px = scene.renderResult(r, 1, 1, null, 5_000, 3)
+            (24..148).filter { x -> (140 until 240).any { px[it * w + x] == RankScene.HIGHLIGHT } }
+        }
+        val drawn = columns(rec(46.4).copy(rmssdTrace = trace))
+        assertEquals(24 + 27, drawn.first())   // 65 s of 300 s over 124 px
+        assertEquals(148, drawn.last())
+        assertTrue(drawn.none { it in 86..96 })
+        assertEquals(emptyList<Int>(), columns(rec(46.4)))
+        assertEquals(emptyList<Int>(), columns(rec(46.4).copy(rmssdTrace = listOf(null, 40.0))))
+    }
+
+    @Test fun theGraphDrawsAtAnyLengthAndLeavesShortScreensAlone() {
+        for (h in listOf(120, 200, 284, 380)) for (ms in listOf(1L, 70_000L, 900_000L, 8 * 3_600_000L)) {
+            val n = (ms / 5_000 + 1).toInt().coerceAtLeast(2)
+            RankScene(w, h, t).renderResult(rec(46.4).copy(durationMs = ms, rmssdTrace = List(n) { 20.0 + it % 150 }), 1, 1, null, 5_000, 3)
+        }
+    }
+
     @Test fun aRankRowShowsRmssdOrDashes() {
         val scene = RankScene(w, 284, t)
         val y = 30 + (RankScene.ROW_H - PixelFont.H) / 2

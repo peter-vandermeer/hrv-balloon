@@ -64,6 +64,7 @@ class SessionEngine(private val cfg: SessionConfig, private val csv: SessionCsvW
     private val kalman = HrKalman()
     private val summary = SummaryAccumulator()
     private val rolling = RollingRmssd()
+    private val rmssdTrace = ArrayList<Double?>()
     private val coherence = CoherenceMeter()
     private var csSegment = 0
     private var csLastMs = Double.NEGATIVE_INFINITY
@@ -169,6 +170,11 @@ class SessionEngine(private val cfg: SessionConfig, private val csv: SessionCsvW
             }
         }
         lastTickMs = nowMs
+        val rmssd = if (monitor.state == Signal.OK) rolling.at(t) else null
+        while (rmssdTrace.size * RmssdTrace.STEP_MS <= nowMs) {   // steps without a tick of their own stay empty
+            val current = (rmssdTrace.size + 1) * RmssdTrace.STEP_MS > nowMs
+            rmssdTrace += rmssd?.takeIf { current && !paused && rolling.fullAt(t) }
+        }
         val remaining = cfg.durationMs?.let { (it - nowMs).coerceAtLeast(0) }
         if (remaining == 0L) finished = true
         while (trace.isNotEmpty() && trace.first()[0] < nowMs - TRACE_MS) {
@@ -193,7 +199,7 @@ class SessionEngine(private val cfg: SessionConfig, private val csv: SessionCsvW
             traceBreak = BooleanArray(trace.size) { trace[it][2] == 1.0 },
             traceLeadT = traceLead?.get(0) ?: Double.NaN, traceLeadHr = traceLead?.get(1) ?: Double.NaN,
             forecast = if (monitor.state == Signal.OK && !paused) kalman.forecast() else null,
-            rmssd = if (monitor.state == Signal.OK) rolling.at(t) else null,
+            rmssd = rmssd,
         )
     }
 
@@ -275,6 +281,7 @@ class SessionEngine(private val cfg: SessionConfig, private val csv: SessionCsvW
     fun snapshot(nowMs: Long): Summary {
         rf?.let { summary.rfBest = it.best; summary.rfConverged = it.found; summary.rfNoPeak = it.noPeak && it.finished; summary.rfProbes = it.probes }
         summary.coherence = coherence.median()
+        summary.rmssdTrace = rmssdTrace.toList()
         return summary.result(nowMs)
     }
 

@@ -126,7 +126,9 @@ class RankActivity : Activity() {
     /** The bitmap is opaque to TalkBack, so the description carries what it says. */
     private fun describe() {
         val r = view.result
-        val rmssd = r?.rmssd?.let { getString(R.string.a11y_rmssd, it.roundToInt()) } ?: ""
+        val graph = r?.rmssdTrace?.filterNotNull()?.takeIf { it.size >= 2 }
+            ?.let { getString(R.string.a11y_rmssd_graph, it.min().roundToInt(), it.max().roundToInt()) } ?: ""
+        val rmssd = (r?.rmssd?.let { getString(R.string.a11y_rmssd, it.roundToInt()) } ?: "") + graph
         view.contentDescription = when {
             r == null && view.tab == 1 -> trendDescription({ getString(it) }, view.trend!!, view.period, Locale.getDefault())
             r == null && ranked.isEmpty() -> getString(R.string.a11y_no_ranked)

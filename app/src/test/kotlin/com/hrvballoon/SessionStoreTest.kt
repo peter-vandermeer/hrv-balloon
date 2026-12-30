@@ -48,6 +48,22 @@ class SessionStoreTest {
         assertEquals(listOf(2L), SessionStore(dir).load().map { it.startMs })
     }
 
+    @Test fun theRmssdGraphIsKeptBesideTheHistoryAndOlderSessionsHaveNone() {
+        val dir = Files.createTempDirectory("store").toFile()
+        val store = SessionStore(dir)
+        store.append(record(1))
+        dir.resolve("rmssd.csv").writeText("2,40.0;4")   // a cut-off line must not swallow the next
+        store.append(record(3).copy(rmssdTrace = listOf(null, 41.5, 43.0)))
+        assertEquals(listOf(emptyList(), listOf(null, 41.5, 43.0)), SessionStore(dir).load().map { it.rmssdTrace })
+    }
+
+    @Test fun aGraphThatCannotBeWrittenStillKeepsTheSession() {
+        val dir = Files.createTempDirectory("store").toFile()
+        dir.resolve("rmssd.csv").mkdir()
+        assertTrue(SessionStore(dir).checkpoint(record(3).copy(rmssdTrace = listOf(41.5, 43.0))))
+        assertEquals(listOf(3L), SessionStore(dir).load().map { it.startMs })
+    }
+
     @Test fun aFreshStoreStartsWithTheSchemaAndHeader() {
         val dir = Files.createTempDirectory("store").toFile()
         val store = SessionStore(dir)
