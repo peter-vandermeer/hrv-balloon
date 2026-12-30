@@ -39,10 +39,11 @@ class ScreenshotDump {
                 SceneState(
                     0.82, true, 0.7, true, true, false, 12_345, stars = 24, falling = listOf(11_900),
                     traceT = t1, traceHr = hr1, traceNowMs = 450_000, pacerPeriodMs = period, inhaleFraction = 0.5, progress = 0.5, forecast = f1,
-                    hud = Hud.session(TestText.scene, Palette.DOT_GREEN, "", 68, 5.5, "07:30", rmssd = HudRmssd.of(TestText.scene, 46.0)),
+                    hud = Hud.session(TestText.scene, Palette.DOT_GREEN, "", 68, 5.5, "07:30", rmssd = HudRmssd.of(TestText.scene, 46.0), captions = HudCaptions.of(TestText.scene)),
                 ),
             ),
         )
+        save("ready", PixelScene(W, H).render(SceneState(0.0, false, 0.0, true, false, false, 12_345, hud = Hud.session(TestText.scene, Palette.DOT_GREEN, "Ready", 68, 5.5, "15:00", captions = HudCaptions.of(TestText.scene)))))
         val (t2, hr2, f2) = trace(828_000, 63.0, 9.0)
         save(
             "dusk",
@@ -50,7 +51,7 @@ class ScreenshotDump {
                 SceneState(
                     0.38, false, 0.25, false, true, false, 98_765, stars = 31,
                     traceT = t2, traceHr = hr2, traceNowMs = 828_000, pacerPeriodMs = period, inhaleFraction = 0.5, progress = 0.92, forecast = f2,
-                    hud = Hud.session(TestText.scene, Palette.DOT_GREEN, "", 63, 5.5, "01:12", rmssd = HudRmssd.of(TestText.scene, 38.0)),
+                    hud = Hud.session(TestText.scene, Palette.DOT_GREEN, "", 63, 5.5, "01:12", rmssd = HudRmssd.of(TestText.scene, 38.0), captions = HudCaptions.of(TestText.scene)),
                 ),
             ),
         )
@@ -88,7 +89,7 @@ class ScreenshotDump {
         fun comfortState(ms: Long, on: Boolean) = SceneState(
             0.0, false, 0.5, true, true, false, ms, stars = 36,
             traceT = t1, traceHr = hr1, traceNowMs = 450_000, pacerPeriodMs = period, inhaleFraction = 0.5, progress = 0.3, forecast = f1,
-            hud = Hud.session(TestText.scene, Palette.DOT_GREEN, "", 68, 5.5, "07:30", rmssd = HudRmssd.of(TestText.scene, 46.0)), comfort = on,
+            hud = Hud.session(TestText.scene, Palette.DOT_GREEN, "", 68, 5.5, "07:30", rmssd = HudRmssd.of(TestText.scene, 46.0), captions = HudCaptions.of(TestText.scene)), comfort = on,
         )
         var ms = 0L
         while (ms < 900_000 && comfort.render(comfortState(ms, false)).none { it == Palette.RABBIT }) ms += 100

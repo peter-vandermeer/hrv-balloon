@@ -98,15 +98,22 @@ data class SceneState(
  * drawn right-aligned on the same line (the countdown in a session, the session length when ready). [rmssd] adds the live
  * RMSSD below it during a session.
  */
-class Hud(val dot: Int, val status: String, val timer: String = "", val lost: List<String> = emptyList(), val rmssd: HudRmssd? = null) {
+class Hud(val dot: Int, val status: String, val timer: String = "", val lost: List<String> = emptyList(), val rmssd: HudRmssd? = null, val captions: HudCaptions? = null) {
     companion object {
         /** One line: "<label> HR <n> [Pace] <rate>/min". The plain running state has no label; with a label the word Pace goes, so the line still fits beside the timer. */
-        fun session(text: SceneText, dot: Int, status: String, hrBpm: Int?, rateBpm: Double, timer: String = "", lost: List<String> = emptyList(), rmssd: HudRmssd? = null): Hud {
+        fun session(text: SceneText, dot: Int, status: String, hrBpm: Int?, rateBpm: Double, timer: String = "", lost: List<String> = emptyList(), rmssd: HudRmssd? = null, captions: HudCaptions? = null): Hud {
             val hr = hrBpm?.takeIf { it in 1..999 }?.toString() ?: "--"
             val line = if (status.isEmpty()) String.format(Locale.ROOT, text.hudLine, hr, rateBpm)
             else String.format(Locale.ROOT, text.hudLineStatus, status, hr, rateBpm)
-            return Hud(dot, line, timer, lost, rmssd)
+            return Hud(dot, line, timer, lost, rmssd, captions)
         }
+    }
+}
+
+/** What makes the screen explain itself: the "?", and in a session the quiet names of the breath bar and the heart-rate trace. */
+class HudCaptions(val guide: String, val trace: String) {
+    companion object {
+        fun of(text: SceneText) = HudCaptions(text.hudGuide.uppercase(Locale.ROOT), text.hudTrace.uppercase(Locale.ROOT))
     }
 }
 
@@ -212,6 +219,8 @@ class PixelScene(val w: Int, val h: Int, seed: Long = 7) {
         drawStars(s)
         if (s.frozen) for (i in frame.indices) frame[i] = grey(frame[i])
         if (s.running) drawPacer(s)   // stays in colour through a loss: keep breathing to it
+        if (s.running) s.hud?.captions?.let { drawCaptions(it) }
+        if (s.hud?.captions != null && helpShown) drawHelp()
         s.hud?.let { drawHud(it) }
         return frame
     }
@@ -694,6 +703,30 @@ class PixelScene(val w: Int, val h: Int, seed: Long = 7) {
     /** The pacer bar's left edge: 6 px wide, 5 px from the right. */
     private val pacerBarX get() = w - 11
 
+    /** Logical centre of the "?" under the top right of the band; the Activity puts its touch target over it. */
+    val helpCx get() = w - 26
+    val helpCy get() = topMargin + 9
+    val helpShown get() = h >= HELP_MIN_H
+
+    private fun drawHelp() {
+        for (dy in -6..6) for (dx in -6..6) {
+            val d = dx * dx + dy * dy
+            if (d <= 38) put(helpCx + dx, helpCy + dy, if (d > 26) HUD_TEXT else PLATE)
+        }
+        for ((y, row) in QUESTION.withIndex()) for ((x, c) in row.withIndex()) if (c == '1') put(helpCx - 2 + x, helpCy - 3 + y, HUD_TEXT)
+    }
+
+    /** The guide's name runs up beside the foot of its bar, over the dark forest; the trace's name sits across its panel's top edge. */
+    private fun drawCaptions(c: HudCaptions) {
+        val foot = groundY - 11
+        val left = pacerBarX - 9
+        if (foot - PixelFont.width(c.guide) > topMargin + 30) PixelFont.draw(0, 0, c.guide, HUD_TEXT) { px, py, col -> put(left + py, foot - px, col) }
+        val yTop = groundY + 5
+        if (h - 9 - yTop < TRACE_MIN_H) return
+        for (y in yTop - 4..yTop + 4) for (x in 8 until 12 + PixelFont.width(c.trace)) put(x, y, PLATE)
+        text(10, yTop - 3, c.trace, TRACE_DIM)
+    }
+
     private fun drawPacer(s: SceneState) {
         val bw = 6
         val x0 = pacerBarX
@@ -825,6 +858,8 @@ class PixelScene(val w: Int, val h: Int, seed: Long = 7) {
         /** The same with the live RMSSD in the band; windows under [RMSSD_MIN_H] leave it out. */
         const val RMSSD_MARGIN = 34
         const val RMSSD_MIN_H = 200
+        private const val HELP_MIN_H = 120
+        private val QUESTION = arrayOf("01110", "10001", "00001", "00110", "00100", "00000", "00100")
         /** Panel rows (yBot - yTop) below which the trace is skipped: 2.15 threw there (logical heights <= 75); from 76 it draws as 2.15. */
         const val TRACE_MIN_H = 2
         private const val ENVELOPE_H = 28

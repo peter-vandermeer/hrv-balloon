@@ -64,6 +64,7 @@ import com.hrvballoon.ui.Chrome.SLATE
 import com.hrvballoon.ui.Chrome.SLATE_TEXT
 import com.hrvballoon.ui.Chrome.YELLOW
 import com.hrvballoon.ui.Hud
+import com.hrvballoon.ui.HudCaptions
 import com.hrvballoon.ui.HudRmssd
 import com.hrvballoon.ui.MediaStoreCsv
 import com.hrvballoon.ui.Palette
@@ -85,6 +86,7 @@ class MainActivity : Activity(), HrmClient.Listener {
     private lateinit var ranksButton: Button
     private lateinit var settingsButton: Button
     private lateinit var controls: LinearLayout
+    private lateinit var helpTarget: View
     private val main = Handler(Looper.getMainLooper())
     private var picker: StrapPicker? = null
     private val vibrator by lazy { (getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager).defaultVibrator }
@@ -273,9 +275,15 @@ class MainActivity : Activity(), HrmClient.Listener {
                 })
             }
         }
+        // The "?" itself is drawn by the scene; this is its 48 dp touch and TalkBack target.
+        helpTarget = View(this).apply {
+            contentDescription = getString(R.string.about_title)
+            setOnClickListener { showAbout() }
+        }
         // Controls overlay the scene, so showing/hiding them never resizes (and rebuilds) the framebuffer.
         val root = FrameLayout(this).apply {
             addView(balloon, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+            addView(helpTarget, FrameLayout.LayoutParams(px(48), px(48)))
             addView(controls, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.BOTTOM))
         }
         setContentView(root)
@@ -325,7 +333,7 @@ class MainActivity : Activity(), HrmClient.Listener {
         if (startStop.isEnabled != enabled) { startStop.isEnabled = enabled; styleStart() }
         if (!session.running) {
             val status = getString(linkStatusRes(link, rrFresh, neverRr))
-            balloon.hud = if (rrFresh) Hud.session(sceneText, dot, status, freshHr(now), settings.rateBpm, mmss(settings.lengthMs(settings.rfSearch))) else Hud(dot, status)
+            balloon.hud = if (rrFresh) Hud.session(sceneText, dot, status, freshHr(now), settings.rateBpm, mmss(settings.lengthMs(settings.rfSearch)), captions = captions) else Hud(dot, status, captions = captions)
             describe(status)
         } else {
             hudDot = dot
@@ -333,6 +341,7 @@ class MainActivity : Activity(), HrmClient.Listener {
     }
 
     private var hudDot = Palette.DOT_RED
+    private val captions by lazy { HudCaptions.of(sceneText) }
 
     private fun onStripTap() {
         when (link) {
@@ -374,7 +383,7 @@ class MainActivity : Activity(), HrmClient.Listener {
             SessionStatus.STEADY -> getString(R.string.hud_steady)
             SessionStatus.NONE -> ""
         }
-        balloon.hud = Hud.session(sceneText, hudDot, status, if (frozen) null else freshHr(), s.rateBpm, mmss(s.remainingMs ?: s.elapsedMs), lost, HudRmssd.of(sceneText, s.rmssd))
+        balloon.hud = Hud.session(sceneText, hudDot, status, if (frozen) null else freshHr(), s.rateBpm, mmss(s.remainingMs ?: s.elapsedMs), lost, HudRmssd.of(sceneText, s.rmssd), captions)
         balloon.traceT = s.traceT
         balloon.traceHr = s.traceHr
         balloon.traceBreak = s.traceBreak
@@ -432,6 +441,7 @@ class MainActivity : Activity(), HrmClient.Listener {
                 balloon.comfort = comfortStreak.active
                 falling.removeAll { now - it > 2500 }
             }
+            placeHelp()
             balloon.invalidate()
             Choreographer.getInstance().postFrameCallback(this)
         }
@@ -622,6 +632,22 @@ class MainActivity : Activity(), HrmClient.Listener {
         val info = if (Build.VERSION.SDK_INT >= 33) packageManager.getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(0))
         else @Suppress("DEPRECATION") packageManager.getPackageInfo(packageName, 0)
         return info.versionName ?: "?"
+    }
+
+    private fun placeHelp() {
+        val at = balloon.helpCentre()
+        helpTarget.visibility = if (at == null) View.GONE else View.VISIBLE
+        if (at == null) return
+        helpTarget.translationX = at.first - helpTarget.width / 2f
+        helpTarget.translationY = at.second - helpTarget.height / 2f
+    }
+
+    /** The "?": what the picture means, in a few lines; the full list of numbers is one tap further. */
+    private fun showAbout() {
+        AlertDialog.Builder(this).setTitle(R.string.about_title).setMessage(getText(R.string.about_text))
+            .setPositiveButton(R.string.ok, null)
+            .setNeutralButton(R.string.about_more) { _, _ -> showHelp() }
+            .show()
     }
 
     private fun showHelp() {

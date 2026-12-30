@@ -52,6 +52,9 @@
     <string name="this_strap">this strap</string>
     <string name="rescan">Rescan</string>
     <string name="no_strap">No strap paired</string>
+    <string name="about_title">How this works</string>
+    <string name="about_more">All the numbers</string>
+    <string name="about_text"><b>The breath guide</b>\nBreathe in while the bar on the right fills, and out while it empties.\n\n<b>The balloon</b>\nWhen you breathe slowly, your heart speeds up a little as you breathe in and slows as you breathe out. The bigger that swing, and the better it keeps time with the guide, the higher the balloon flies. It sinks when the swing is small or out of step. Breathe gently: deeper is not better.\n\n<b>The stars</b>\nYour score. While the balloon is at the very top you earn a star, at most one every 10 seconds.\n\n<b>What the chest strap does</b>\nIt measures the time between your heartbeats, and that is what flies the balloon. It does not track your breaths: the app never sees whether you are breathing in or out. It only sees whether your heart follows the guide, so breathe with the bar for the balloon to mean anything.\n\n<b>RMSSD</b>\nHow much the time between heartbeats changes from one beat to the next, in milliseconds. Paced breathing changes it, so do not compare it with a resting HRV.</string>
     <string name="help_title">What the numbers mean</string>
     <string name="settings_scene">Scene\n(each number is another landscape)</string>
     <string name="settings_scene_short">Scene</string>
@@ -109,6 +112,8 @@
     <string name="hud_line_status">%1$s HR %2$s %3$.1f/min</string>
     <string name="hud_rmssd">RMSSD ms - last 60 s</string>
     <string name="hud_paced">During paced breathing</string>
+    <string name="hud_guide">Breath guide</string>
+    <string name="hud_trace">HR - last 30s</string>
     <string name="hud_allow_bt">Allow Bluetooth / tap here</string>
     <string name="hud_bt_off">Bluetooth off / tap to enable</string>
     <string name="hud_pair">Pair your strap / tap here</string>

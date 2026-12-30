@@ -62,6 +62,12 @@ class BalloonView(context: Context) : View(context) {
 
     private var scene: PixelScene? = null
     private var bitmap: Bitmap? = null
+
+    /** Centre of the drawn "?" in view pixels, or null while there is none. */
+    fun helpCentre(): Pair<Float, Float>? = scene?.takeIf { it.helpShown && hud?.captions != null }?.let {
+        val scale = dst.width().toFloat() / it.w
+        dst.left + (it.helpCx + 0.5f) * scale to dst.top + (it.helpCy + 0.5f) * scale
+    }
     private val dst = Rect()
     private val paint = Paint().apply { isFilterBitmap = false; isAntiAlias = false; isDither = false }
 
