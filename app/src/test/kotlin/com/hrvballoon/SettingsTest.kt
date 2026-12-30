@@ -38,18 +38,6 @@ class SettingsTest {
         assertNull(s.deviceName)
     }
 
-    @Test fun difficultySetsBothLimitsAndIsNoneForOwnLimits() {
-        val s = Settings(MapPrefs())
-        assertEquals(Difficulty.EASY, s.difficulty)
-        for (d in Difficulty.entries) {
-            s.difficulty = d
-            assertEquals(d.floorBpm to d.ceilingBpm, s.floorBpm to s.ceilingBpm)
-            assertEquals(d, s.difficulty)
-        }
-        s.stepCeiling(1)
-        assertNull(s.difficulty)
-    }
-
     @Test fun storedChoicesOverrideTheDefaults() {
         val s = Settings(MapPrefs())
         s.rateTenths = 60

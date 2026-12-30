@@ -6,7 +6,7 @@ shot 01-main
 tap Settings
 wait Breathing speed
 shot 02-settings
-tap About Difficulty
+tap About Sky ceiling
 wait Choosing the difficulty
 shot 03-info
 tap OK

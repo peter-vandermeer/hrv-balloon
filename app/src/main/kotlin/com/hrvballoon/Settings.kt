@@ -10,16 +10,6 @@ interface Prefs {
     fun put(key: String, value: Any?)
 }
 
-/** The balloon's limits as one choice: the heart-rate swing (bpm) that lifts it and the one that takes it to the top. */
-enum class Difficulty(val floorBpm: Int, val ceilingBpm: Int) {
-    EASY(1, 6), MEDIUM(2, 9), HARD(3, 12);
-
-    companion object {
-        /** The level with exactly these limits, or null for the user's own. */
-        fun of(floorBpm: Int, ceilingBpm: Int) = entries.firstOrNull { it.floorBpm == floorBpm && it.ceilingBpm == ceilingBpm }
-    }
-}
-
 class Settings(private val p: Prefs) {
 
     var rateTenths: Int
@@ -48,11 +38,6 @@ class Settings(private val p: Prefs) {
 
     /** Step the sky ceiling, keeping it at most 40 and at least [MIN_GAP] above the lift threshold. */
     fun stepCeiling(delta: Int) { ceilingBpm = (ceilingBpm + delta).coerceIn(floorBpm + MIN_GAP, MAX_CEILING) }
-
-    /** Null when the limits were set one by one to something else. */
-    var difficulty: Difficulty?
-        get() = Difficulty.of(floorBpm, ceilingBpm)
-        set(v) { if (v != null) { floorBpm = v.floorBpm; ceilingBpm = v.ceilingBpm } }
 
     /** Advice turned down: not repeated in the same direction until the limits change. */
     fun declined(a: LimitAdvice) = p.getString("adviceDeclined", null) == adviceKey(a)

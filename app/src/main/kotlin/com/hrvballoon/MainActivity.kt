@@ -703,10 +703,9 @@ class MainActivity : Activity(), HrmClient.Listener {
         val a = advice ?: return
         advice = null
         if (session.running) return
-        val level = a.difficulty?.let { getString(listOf(R.string.difficulty_easy, R.string.difficulty_medium, R.string.difficulty_hard)[it.ordinal]) }
         AlertDialog.Builder(this).setTitle(if (a.harder) R.string.advice_harder_title else R.string.advice_easier_title)
             .setMessage(getString(if (a.harder) R.string.advice_harder else R.string.advice_easier, a.stars, a.possible, settings.floorBpm, a.floorBpm, settings.ceilingBpm, a.ceilingBpm))
-            .setPositiveButton(if (level != null) getString(R.string.advice_use_level, level) else getString(R.string.advice_use)) { _, _ ->
+            .setPositiveButton(R.string.advice_use) { _, _ ->
                 settings.floorBpm = a.floorBpm
                 settings.ceilingBpm = a.ceilingBpm
             }

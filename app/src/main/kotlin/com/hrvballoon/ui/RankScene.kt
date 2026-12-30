@@ -1,7 +1,5 @@
 package com.hrvballoon.ui
 
-import com.hrvballoon.Difficulty
-import com.hrvballoon.core.BalloonLimits
 import com.hrvballoon.core.RfSearch
 import com.hrvballoon.core.RmssdTrace
 import com.hrvballoon.core.SessionRecord
@@ -197,7 +195,7 @@ class RankScene(val w: Int, val h: Int, private val t: SceneText, seed: Long = 1
     ): IntArray {
         backdrop(timeMs)
         surface(0, 0, w, 17, SURFACE)
-        val limits = r.limits?.takeUnless { r.isSearch }?.let(::limitsLine)
+        val limits = r.limits?.takeUnless { r.isSearch }?.let { String.format(Locale.ROOT, t.limits, it.floorBpm, it.ceilingBpm) }
         val dy = if (limits != null) LIMITS_H else 0   // the line pushes the rest of the card down
         surface(4, 18, w - 4, 47 + dy, SURFACE)
         text(centred(t.sessionDone), 8, t.sessionDone, titleColor(timeMs))
@@ -251,12 +249,6 @@ class RankScene(val w: Int, val h: Int, private val t: SceneText, seed: Long = 1
             text(centred(t.tapForRanks), h - 20, t.tapForRanks, DIM)
         }
         return frame
-    }
-
-    /** "EASY:  LIFT 1  CEILING 6", or only the limits when they are no level's. */
-    private fun limitsLine(l: BalloonLimits): String {
-        val line = String.format(Locale.ROOT, t.limits, l.floorBpm, l.ceilingBpm)
-        return Difficulty.of(l.floorBpm, l.ceilingBpm)?.let { String.format(Locale.ROOT, t.limitsLevel, t.levels[it.ordinal], line) } ?: line
     }
 
     /** The whole session's RMSSD on its own plate under the card, always with the condition it was measured in, then its graph, ending above [limit]; nothing when there is none. */

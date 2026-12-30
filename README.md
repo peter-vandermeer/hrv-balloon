@@ -105,13 +105,12 @@ HRV is often quoted as RMSSD, the root mean square of differences between consec
 | Breathing speed, breaths/min | 5.5 | 4.0–7.0, 0.1 steps |
 | Breathe in : out | 50 : 50 | or 40 : 60 |
 | Vibration | on | |
-| Difficulty | Easy | sets both limits below: Easy 1 and 6, Medium 2 and 9, Hard 3 and 12 |
 | Balloon lift (lift threshold), HR swing in beats/min | 1 | swing below this stays grounded |
 | Sky ceiling, HR swing in beats/min | 6 | swing at or above this is at the top |
 | Advanced: Save raw data, to Download/HRV | off | per-beat file, see below |
 | Advanced: Scenery | 7 | 1–99; each number draws another landscape |
 
-The defaults, 1 and 6, are an easy start. Swing falls steeply with age, more so in men [15], so these limits suit older users and fill the sky quickly for fit young ones. For a harder game, raise the sky ceiling first and the lift threshold after it, since the ceiling stays at least 5 above the threshold. Ranks compare star totals, so compare sessions played at the same limits. When a session with at least 5 min of live estimate earned 85% or more of its possible stars, or none, the app offers the next level up or down after the results card; **Keep as it is** silences that until the limits change.
+The defaults, 1 and 6, are an easy start. Swing falls steeply with age, more so in men [15], so these limits suit older users and fill the sky quickly for fit young ones. For a harder game, raise the sky ceiling first and the lift threshold after it, since the ceiling stays at least 5 above the threshold. Ranks compare star totals, so compare sessions played at the same limits. When a session with at least 5 min of live estimate earned 85% or more of its possible stars, or none, the app offers a sky ceiling 3 higher or lower after the results card (lowering the lift too if needed to keep the gap); **Keep as it is** silences that until the limits change.
 
 Thresholds are in beats per minute, so their RR equivalent depends on heart rate (|ΔRR| ≈ |ΔHR|·RR²/60000, with RR in ms): 1–6 beats/min is about 17–100 ms of RR swing at 60 beats/min, but 9–56 ms at 80 beats/min.
 

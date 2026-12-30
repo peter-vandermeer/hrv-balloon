@@ -40,8 +40,6 @@ class SceneText(get: (Int) -> String) {
     val tapForRanks = get(R.string.scene_tap_for_ranks)
     val stars = get(R.string.scene_stars)
     val limits = get(R.string.scene_limits)
-    val limitsLevel = get(R.string.scene_limits_level)
-    val levels = listOf(R.string.scene_level_easy, R.string.scene_level_medium, R.string.scene_level_hard).map(get)
     val notRanked = get(R.string.scene_not_ranked)
     val mostStars = get(R.string.scene_most_stars)
     val firstSession = get(R.string.scene_first_session)

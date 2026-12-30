@@ -5,8 +5,6 @@ import com.hrvballoon.core.SessionRecord
 
 /** After a session: other balloon limits worth trying, because nearly every possible star was earned ([harder]) or none. */
 data class LimitAdvice(val harder: Boolean, val floorBpm: Int, val ceilingBpm: Int, val stars: Int, val possible: Int) {
-    val difficulty get() = Difficulty.of(floorBpm, ceilingBpm)
-
     companion object {
         /** Shorter sessions say too little. */
         const val MIN_VALID_MS = 5 * 60_000L
@@ -27,14 +25,12 @@ data class LimitAdvice(val harder: Boolean, val floorBpm: Int, val ceilingBpm: I
             }
         }
 
-        /** The next preset up, or beyond them a higher ceiling. */
+        /** A higher ceiling; the lift stays. */
         private fun harder(floor: Int, ceiling: Int): Pair<Int, Int>? =
-            Difficulty.entries.firstOrNull { it.ceilingBpm > ceiling && it.floorBpm >= floor }?.let { it.floorBpm to it.ceilingBpm }
-                ?: (floor to minOf(ceiling + STEP, MAX_CEILING)).takeIf { it.second > ceiling }
+            (floor to minOf(ceiling + STEP, MAX_CEILING)).takeIf { it.second > ceiling }
 
-        /** The next preset down, or below them a lower ceiling, taking the lift with it to keep their gap. */
+        /** A lower ceiling, taking the lift with it to keep their gap. */
         private fun easier(floor: Int, ceiling: Int): Pair<Int, Int>? =
-            Difficulty.entries.lastOrNull { it.ceilingBpm < ceiling && it.floorBpm <= floor }?.let { it.floorBpm to it.ceilingBpm }
-                ?: maxOf(ceiling - STEP, MIN_CEILING).takeIf { it < ceiling }?.let { minOf(floor, it - Settings.MIN_GAP) to it }
+            maxOf(ceiling - STEP, MIN_CEILING).takeIf { it < ceiling }?.let { minOf(floor, it - Settings.MIN_GAP) to it }
     }
 }

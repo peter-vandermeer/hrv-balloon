@@ -13,17 +13,15 @@ class LimitAdviceTest {
         SessionRecord(1, 900_000, 5.5, 9.0, 0.8, stars, 66.0, 1.0, validMs, 40.0, 50.0, 900, kind)
     private fun limits(stars: Int, floor: Int, ceiling: Int) = LimitAdvice.of(rec(stars), floor, ceiling)?.let { it.floorBpm to it.ceilingBpm }
 
-    @Test fun nearlyAllStarsSuggestTheNextLevelUp() {
-        assertEquals(LimitAdvice(true, 2, 9, 80, 88), LimitAdvice.of(rec(80), 1, 6))
-        assertEquals(Difficulty.MEDIUM, LimitAdvice.of(rec(80), 1, 6)!!.difficulty)
-        assertEquals(3 to 12, limits(80, 2, 9))
+    @Test fun nearlyAllStarsSuggestAHigherCeiling() {
+        assertEquals(LimitAdvice(true, 1, 9, 80, 88), LimitAdvice.of(rec(80), 1, 6))
         assertEquals(3 to 15, limits(80, 3, 12))
         assertEquals(10 to 40, limits(80, 10, 38))
         assertNull(limits(80, 10, 40))
     }
 
-    @Test fun noStarsSuggestTheNextLevelDown() {
-        assertEquals(2 to 9, limits(0, 3, 12))
+    @Test fun noStarsSuggestALowerCeiling() {
+        assertEquals(3 to 9, limits(0, 3, 12))
         assertEquals(1 to 6, limits(0, 2, 9))
         assertEquals(0 to 5, limits(0, 1, 6))
         assertEquals(0 to 6, limits(0, 0, 9))
@@ -53,13 +51,8 @@ class LimitAdviceTest {
         s.decline(a)
         assertTrue(s.declined(a))
         assertFalse(s.declined(LimitAdvice.of(rec(0), s.floorBpm, s.ceilingBpm)!!))
-        s.difficulty = Difficulty.MEDIUM
+        s.stepCeiling(1)
         assertFalse(s.declined(LimitAdvice.of(rec(80), s.floorBpm, s.ceilingBpm)!!))
-    }
-
-    @Test fun theInfoTextNamesThePresetsAsCoded() {
-        val (e, m, h) = Difficulty.entries
-        assertTrue("Easy is ${e.floorBpm} and ${e.ceilingBpm}, Medium ${m.floorBpm} and ${m.ceilingBpm}, Hard ${h.floorBpm} and ${h.ceilingBpm}." in TestText.strings.getValue("limits_info"))
     }
 
     @Test fun everySourceTheGuideCitesIsListed() {

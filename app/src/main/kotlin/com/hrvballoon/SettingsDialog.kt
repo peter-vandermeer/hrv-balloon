@@ -29,14 +29,12 @@ class SettingsDialog(private val activity: Activity, private val settings: Setti
             Unit
         }
 
-        // The level and its two limits share a card, first: a level sets both limits, and own limits deselect it.
+        // First, as the limits decide how the game plays.
         val balloon = ui.card(
-            ui.setting(str(R.string.settings_difficulty), str(R.string.settings_difficulty_note), below = ui.choice(
-                listOf(R.string.difficulty_easy, R.string.difficulty_medium, R.string.difficulty_hard).map(::str), { settings.difficulty?.ordinal ?: -1 }, wide = true) { settings.difficulty = Difficulty.entries[it] }, onInfo = aboutLimits),
             ui.setting(str(R.string.settings_lift), str(R.string.settings_lift_note), ui.stepper(str(R.string.settings_lift), { "${settings.floorBpm}" },
-                { settings.stepFloor(-1) }, { settings.stepFloor(1) })),
+                { settings.stepFloor(-1) }, { settings.stepFloor(1) }), onInfo = aboutLimits),
             ui.setting(str(R.string.settings_ceiling), str(R.string.settings_ceiling_note), ui.stepper(str(R.string.settings_ceiling), { "${settings.ceilingBpm}" },
-                { settings.stepCeiling(-1) }, { settings.stepCeiling(1) })),
+                { settings.stepCeiling(-1) }, { settings.stepCeiling(1) }), onInfo = aboutLimits),
         )
         val breathing = ui.card(
             ui.setting(str(R.string.settings_rate), str(R.string.settings_rate_note), ui.stepper(str(R.string.settings_rate), { String.format(Locale.ROOT, "%.1f", settings.rateBpm) },

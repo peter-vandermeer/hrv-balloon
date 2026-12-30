@@ -44,11 +44,6 @@
     <string name="in_use">In use</string>
     <string name="settings_inhale_exhale_note">How each breath is split, in percent</string>
     <string name="settings_vibration_note">A buzz when it is time to breathe in or out</string>
-    <string name="settings_difficulty">Difficulty</string>
-    <string name="settings_difficulty_note">Harder levels need a bigger heart-rate swing to lift the balloon, so stars are harder to earn</string>
-    <string name="difficulty_easy">Easy</string>
-    <string name="difficulty_medium">Medium</string>
-    <string name="difficulty_hard">Hard</string>
     <string name="settings_strap">Chest strap</string>
     <string name="find">Find</string>
     <string name="change">Change</string>
@@ -117,12 +112,11 @@
     <string name="info">About %s</string>
     <string name="info_glyph">i</string>
     <string name="guide_limits_title">Choosing the difficulty</string>
-    <string name="limits_info"><b>Balloon lift</b> is the heart-rate swing the balloon needs to leave the ground. <b>Sky ceiling</b> is the swing that takes it to the top, where the stars are.\n\nThe defaults, 1 and 6, are an easy start. Heart-rate swing falls steeply with age, more so in men, so these limits suit older users and fill the sky quickly for fit young ones.\n\nFor a harder game, raise the sky ceiling first and the balloon lift after it: the ceiling always stays at least 5 above the lift.\n\nEasy is 1 and 6, Medium 2 and 9, Hard 3 and 12. Ranks compare star totals, so compare sessions played at the same limits.</string>
+    <string name="limits_info"><b>Balloon lift</b> is the heart-rate swing the balloon needs to leave the ground. <b>Sky ceiling</b> is the swing that takes it to the top, where the stars are.\n\nThe defaults, 1 and 6, are an easy start. Heart-rate swing falls steeply with age, more so in men, so these limits suit older users and fill the sky quickly for fit young ones.\n\nFor a harder game, raise the sky ceiling first and the balloon lift after it: the ceiling always stays at least 5 above the lift.\n\nRanks compare star totals, so compare sessions played at the same limits.</string>
     <string name="advice_harder_title">Ready for more?</string>
     <string name="advice_easier_title">Make it easier?</string>
     <string name="advice_harder">You earned %1$d of about %2$d possible stars. A higher sky ceiling would give you something to aim for.\n\nBalloon lift %3$d → %4$d, sky ceiling %5$d → %6$d. Harder sessions earn fewer stars, so they will rank lower at first.</string>
     <string name="advice_easier">No stars this time. Lower limits would let a smaller heart-rate swing reach the top.\n\nBalloon lift %3$d → %4$d, sky ceiling %5$d → %6$d. You can change this in Settings at any time.</string>
-    <string name="advice_use_level">Switch to %s</string>
     <string name="advice_use">Change limits</string>
     <string name="advice_keep">Keep as it is</string>
     <string name="guide_gentle_title">Breathe gently</string>
@@ -226,10 +220,6 @@
     <string name="scene_tap_for_ranks">TAP FOR HISTORY</string>
     <string name="scene_stars">STARS *%d</string>
     <string name="scene_limits">"LIFT %1$d  CEILING %2$d"</string>
-    <string name="scene_limits_level">"%1$s:  %2$s"</string>
-    <string name="scene_level_easy">EASY</string>
-    <string name="scene_level_medium">MEDIUM</string>
-    <string name="scene_level_hard">HARD</string>
     <string name="scene_not_ranked">NOT RANKED - UNDER 2 MIN</string>
     <string name="scene_most_stars">"MOST STARS  #1 OF %d"</string>
     <string name="scene_first_session">FIRST SESSION</string>
