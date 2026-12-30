@@ -220,6 +220,7 @@ class PixelScene(val w: Int, val h: Int, seed: Long = 7) {
         if (s.frozen) for (i in frame.indices) frame[i] = grey(frame[i])
         if (s.running) drawPacer(s)   // stays in colour through a loss: keep breathing to it
         if (s.running) s.hud?.captions?.let { drawCaptions(it) }
+        barShown = s.running
         if (s.hud?.captions != null && helpShown) drawHelp()
         s.hud?.let { drawHud(it) }
         return frame
@@ -703,8 +704,10 @@ class PixelScene(val w: Int, val h: Int, seed: Long = 7) {
     /** The pacer bar's left edge: 6 px wide, 5 px from the right. */
     private val pacerBarX get() = w - 11
 
-    /** Logical centre of the "?" under the top right of the band; the Activity puts its touch target over it. */
-    val helpCx get() = w - 26
+    private var barShown = false
+
+    /** Logical centre of the "?": in the top right corner under the band, or left of the pacer bar while that is there. The Activity puts its touch target over it. */
+    val helpCx get() = if (barShown) w - 26 else w - 11
     val helpCy get() = topMargin + 9
     val helpShown get() = h >= HELP_MIN_H
 

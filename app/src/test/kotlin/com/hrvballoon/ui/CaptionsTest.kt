@@ -51,7 +51,15 @@ class CaptionsTest {
             val scene = PixelScene(w, 284)
             render(scene, running)
             assertTrue(scene.helpCy - 6 >= scene.topMargin)
-            assertTrue(scene.helpCx + 6 < w - 11)
+            if (running) assertTrue(scene.helpCx + 6 < w - 11)
+        }
+    }
+
+    @Test fun theQuestionMarkSitsInTheCornerUnlessTheBarIsThere() {
+        val scene = PixelScene(w, 284)
+        for (running in listOf(false, true, false)) {
+            render(scene, running)
+            assertEquals(if (running) w - 26 else w - 11, scene.helpCx)
         }
     }
 
