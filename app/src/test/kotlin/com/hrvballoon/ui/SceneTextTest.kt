@@ -28,6 +28,5 @@ class SceneTextTest {
 
     @Test fun quotedResourcesKeepTheirSpaces() {
         assertEquals("MOST STARS  #1 OF %d", TestText.scene.mostStars)
-        assertEquals("ON  ", TestText.strings["switch_on"])
     }
 }

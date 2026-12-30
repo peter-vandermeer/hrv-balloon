@@ -10,6 +10,9 @@ interface Prefs {
     fun put(key: String, value: Any?)
 }
 
+/** The balloon's limits as one choice: the heart-rate swing (bpm) that lifts it and the one that takes it to the top. */
+enum class Difficulty(val floorBpm: Int, val ceilingBpm: Int) { EASY(1, 6), MEDIUM(2, 9), HARD(3, 12) }
+
 class Settings(private val p: Prefs) {
 
     var rateTenths: Int
@@ -38,6 +41,11 @@ class Settings(private val p: Prefs) {
 
     /** Step the sky ceiling, keeping it at most 40 and at least [MIN_GAP] above the lift threshold. */
     fun stepCeiling(delta: Int) { ceilingBpm = (ceilingBpm + delta).coerceIn(floorBpm + MIN_GAP, 40) }
+
+    /** Null when the limits were set one by one to something else. */
+    var difficulty: Difficulty?
+        get() = Difficulty.entries.firstOrNull { it.floorBpm == floorBpm && it.ceilingBpm == ceilingBpm }
+        set(v) { if (v != null) { floorBpm = v.floorBpm; ceilingBpm = v.ceilingBpm } }
 
     /** Seed of the main [com.hrvballoon.ui.PixelScene]; 7 is the scene of all earlier versions. */
     var sceneSeed: Int

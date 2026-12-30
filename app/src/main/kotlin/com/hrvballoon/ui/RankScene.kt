@@ -19,13 +19,16 @@ import kotlin.math.log10
 import kotlin.math.pow
 import kotlin.math.roundToInt
 
-/** Star rankings and results card: violet night sky with twinkling stars over rolling hills, 4×6 pixel font. */
+/** All sessions, star rankings, trend and results card: violet night sky with twinkling stars over rolling hills, 4×6 pixel font. */
 class RankScene(val w: Int, val h: Int, private val t: SceneText, seed: Long = 11, private val zone: ZoneId? = null) {
     private val background = IntArray(w * h)
     private val frame = IntArray(w * h)
+    private var clipTop = 0   // rows [put] may touch: the scrolled list stays inside its panel
+    private var clipBottom = h
     internal val twinkles: List<IntArray>   // x, y, phase; internal for the tests
     private val dateFmt = DateTimeFormatter.ofPattern("MM-dd", Locale.ROOT)
     private val timeFmt = DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT)
+    private val dayFmt = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH)
     private val fullFmt = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm", Locale.ROOT)
 
     init {
@@ -48,14 +51,80 @@ class RankScene(val w: Int, val h: Int, private val t: SceneText, seed: Long = 1
             .filter { it[1] < ridge[it[0]] - 1 }.take(32).toList()
     }
 
+    private val listBottom get() = (h - 36).coerceAtLeast(LIST_TOP)
+
+    /** How far the ALL list of [count] sessions scrolls, in px. */
+    fun maxScroll(count: Int) = (count * ROW_H - (listBottom - LIST_TOP)).coerceAtLeast(0)
+
+    /** Which session of the ALL list a logical y hits at [scroll], or -1. */
+    fun allRowAt(y: Int, scroll: Int, count: Int): Int =
+        if (y !in LIST_TOP until listBottom) -1 else ((y - LIST_TOP + scroll) / ROW_H).takeIf { it in 0 until count } ?: -1
+
+    /** The ALL page: every session, newest first, scrolled by [scroll] px; a resonance search shows its result in place of HRV and stars. */
+    fun renderAll(records: List<SessionRecord>, highlight: Int, scroll: Int, timeMs: Long): IntArray {
+        backdrop(timeMs)
+        val bottom = minOf(listBottom, LIST_TOP + maxOf(records.size, 3) * ROW_H)
+        surface(4, 17, w - 4, bottom, SURFACE)
+        clipTop = LIST_TOP
+        clipBottom = bottom
+        val years = records.firstOrNull()?.let { at(it).year }
+        for (i in records.indices) {
+            val top = LIST_TOP + i * ROW_H - scroll
+            if (top >= bottom) break
+            if (top + ROW_H <= LIST_TOP) continue
+            val r = records[i]
+            val y = top + (ROW_H - PixelFont.H) / 2
+            val color = if (i == highlight) HIGHLIGHT else TEXT
+            if (i == highlight) surface(5, top, w - 5, top + ROW_H - 1, SELECTION)
+            val whenAt = at(r)
+            val day = dayFmt.format(whenAt).uppercase(Locale.ROOT)
+            text(8, y, day, color)
+            text(8 + 7 * PixelFont.ADVANCE, y, if (whenAt.year == years) timeFmt.format(whenAt) else "${whenAt.year}", DIM)
+            if (r.isSearch) {
+                val found = when (r.kind) {
+                    SessionRecord.KIND_RF_SEARCH -> String.format(Locale.ROOT, t.resonance, r.rateBpm)
+                    SessionRecord.KIND_RF_NO_PEAK -> t.noClearPeak
+                    else -> t.unfinished
+                }
+                rightText(w - 12, y, found, if (r.kind == SessionRecord.KIND_RF_SEARCH) HIGHLIGHT else DIM)
+            } else {
+                rightText(w - 12, y, "*${r.stars}", color)
+                rightText(w - 42, y, hrv(r), color)
+            }
+            surface(8, top + ROW_H - 1, w - 8, top + ROW_H, SEPARATOR)
+        }
+        clipTop = 0
+        clipBottom = h
+        surface(0, 0, w, 17, SURFACE)
+        tabs(HISTORY, timeMs)
+        text(8, 20, t.colSession, DIM)
+        rightText(w - 42, 20, t.colRmssd, DIM)
+        rightText(w - 12, 20, t.colStars, DIM)
+        surface(8, 28, w - 8, 29, SEPARATOR)
+        val max = maxScroll(records.size)
+        if (max > 0) {   // where the list stands, along its right edge
+            val track = bottom - LIST_TOP
+            val thumb = (track * track / (records.size * ROW_H)).coerceIn(minOf(8, track), track)
+            val top = LIST_TOP + (track - thumb) * scroll.coerceIn(0, max) / max
+            surface(w - 7, top, w - 5, top + thumb, DIM)
+        }
+        if (records.isEmpty()) text(centred(t.noSessions), 52, t.noSessions, DIM) else text(centred(t.tapRow), h - 30, t.tapRow, DIM)
+        text(centred(t.tapClose), h - 20, t.tapClose, DIM)
+        return frame
+    }
+
+    private fun at(r: SessionRecord) = Instant.ofEpochMilli(r.startMs).atZone(zone ?: ZoneId.systemDefault())
+
+    private fun hrv(r: SessionRecord) = r.rmssd?.roundToInt()?.coerceAtMost(999)?.toString() ?: "--"
+
     /**
-     * Returns the scene's reused framebuffer — valid until the next call. [highlight] = index to mark, or -1;
+     * The RANKS page. Returns the scene's reused framebuffer — valid until the next call. [highlight] = index to mark, or -1;
      * a highlighted session below the visible rows is pinned as an extra row. [blink] off honours reduced motion.
      */
     fun render(records: List<SessionRecord>, highlight: Int, timeMs: Long, hasUnranked: Boolean = false, blink: Boolean = true): IntArray {
         backdrop(timeMs)
         surface(0, 0, w, 17, SURFACE)
-        tabs(0, timeMs)
+        tabs(RANKS, timeMs)
         val shown = records.take(MAX_ROWS).withIndex().toMutableList()
         val pinned = highlight >= MAX_ROWS && highlight < records.size
         if (pinned) shown += IndexedValue(highlight, records[highlight])
@@ -82,9 +151,9 @@ class RankScene(val w: Int, val h: Int, private val t: SceneText, seed: Long = 1
             if (i == highlight && marker) text(1, y, ">", HIGHLIGHT)
             text(8, y, compactCount(i + 1), color)
             rightText(w - 12, y, "*${r.stars}", color)
-            rightText(w - 42, y, r.rmssd?.roundToInt()?.coerceAtMost(999)?.toString() ?: "--", color)
-            val at = Instant.ofEpochMilli(r.startMs).atZone(zone ?: ZoneId.systemDefault())
-            text(30, y, "${dateFmt.format(at)} ${timeFmt.format(at)}", DIM)
+            rightText(w - 42, y, hrv(r), color)
+            val whenAt = at(r)
+            text(30, y, "${dateFmt.format(whenAt)} ${timeFmt.format(whenAt)}", DIM)
         }
         if (records.isNotEmpty()) text(centred(t.rmssdNote), tableBottom + 6, t.rmssdNote, DIM)
         text(centred(t.tapRow), h - 30, t.tapRow, DIM)
@@ -106,6 +175,7 @@ class RankScene(val w: Int, val h: Int, private val t: SceneText, seed: Long = 1
         surface(0, 0, w, 17, SURFACE)
         surface(4, 18, w - 4, 47, SURFACE)
         text(centred(t.sessionDone), 8, t.sessionDone, titleColor(timeMs))
+        drawQuestion(w - 12, 8, TEXT, SURFACE) { x, y, c -> put(x, y, c) }
         if (r.isSearch) {
             val converged = r.kind == SessionRecord.KIND_RF_SEARCH
             val noPeak = r.kind == SessionRecord.KIND_RF_NO_PEAK
@@ -147,7 +217,7 @@ class RankScene(val w: Int, val h: Int, private val t: SceneText, seed: Long = 1
             rmssdPanel(r, bottom, h - 22)
             val lifetime = String.format(Locale.ROOT, t.lifetime, lifetimeStars)
             text(centred(lifetime), 54, lifetime, TEXT)
-            val whenAt = fullFmt.format(Instant.ofEpochMilli(r.startMs).atZone(zone ?: ZoneId.systemDefault()))
+            val whenAt = fullFmt.format(at(r))
             text(centred(whenAt), 70, whenAt, DIM)
             stats?.let { text(centred(it), 86, it, TEXT) }
             if (coherence != null) strip(coherence, week!!)
@@ -206,11 +276,10 @@ class RankScene(val w: Int, val h: Int, private val t: SceneText, seed: Long = 1
         }
     }
 
-    /** The tab row: BEST and TREND, one per half of the title bar; the active one in the drifting title colour, underlined. */
+    /** The tab row: ALL, RANKS and TREND, sharing the title bar; the active one in the drifting title colour, underlined. */
     private fun tabs(active: Int, timeMs: Long) {
-        for (i in 0..1) {
-            val label = if (i == 0) t.tabBest else t.tabTrend
-            val x = (w / 2 - PixelFont.width(label)) / 2 + i * (w / 2)
+        for ((i, label) in listOf(t.tabAll, t.tabBest, t.tabTrend).withIndex()) {
+            val x = i * w / 3 + (w / 3 - PixelFont.width(label)) / 2
             text(x, 5, label, if (i == active) titleColor(timeMs) else DIM)
             if (i == active) surface(x, 13, x + PixelFont.width(label), 14, titleColor(timeMs))
         }
@@ -244,7 +313,7 @@ class RankScene(val w: Int, val h: Int, private val t: SceneText, seed: Long = 1
     fun renderTrend(trend: Trend, period: TrendPeriod, timeMs: Long): IntArray {
         backdrop(timeMs)
         surface(0, 0, w, 17, SURFACE)
-        tabs(1, timeMs)
+        tabs(TREND, timeMs)
         val cell = (w - 8) / 4
         for (i in PERIODS.indices) {
             val p = PERIODS[i]
@@ -417,7 +486,7 @@ class RankScene(val w: Int, val h: Int, private val t: SceneText, seed: Long = 1
     private fun text(x: Int, y: Int, s: String, color: Int, scale: Int = 1) = PixelFont.draw(x, y, s, color, scale) { px, py, c -> put(px, py, c) }
 
     private fun put(x: Int, y: Int, c: Int) {
-        if (x in 0 until w && y in 0 until h) frame[y * w + x] = c
+        if (x in 0 until w && y in clipTop until clipBottom) frame[y * w + x] = c
     }
 
     private fun ridge(rnd: Random, amp: Double, base: Double, groundY: Int): IntArray {
@@ -431,6 +500,10 @@ class RankScene(val w: Int, val h: Int, private val t: SceneText, seed: Long = 1
     }
 
     companion object {
+        const val HISTORY = 0
+        const val RANKS = 1
+        const val TREND = 2
+        private const val LIST_TOP = 30
         /** Rows are 18 logical px (~45 dp on a 1080-wide phone) so each is a comfortable tap target. */
         const val MAX_ROWS = 7
         const val ROW_H = 18
@@ -479,8 +552,11 @@ class RankScene(val w: Int, val h: Int, private val t: SceneText, seed: Long = 1
         val AURORA = intArrayOf(0xFF405A78.toInt(), 0xFF426D67.toInt(), 0xFF674A79.toInt())
         val PALETTE = NIGHT + TITLE_CYCLE + AURORA + intArrayOf(RIDGE, RIDGE_EDGE, GROUND, STAR_BRIGHT, STAR_DIM, TITLE, TEXT, HIGHLIGHT, DIM, BAR, CARET, SURFACE, SEPARATOR, SELECTION)
 
-        /** Which tab a logical point hits (0 BEST, 1 TREND), or -1: the title bar, split in halves. */
-        fun tabAt(x: Int, y: Int, w: Int) = if (y !in 0 until 17 || x !in 0 until w) -1 else if (x < w / 2) 0 else 1
+        /** Which tab a logical point hits ([HISTORY], [RANKS], [TREND]), or -1: the title bar, split in thirds. */
+        fun tabAt(x: Int, y: Int, w: Int) = if (y !in 0 until 17 || x !in 0 until w) -1 else x * 3 / w
+
+        /** The results card's "?", with a hit area larger than the drawing. */
+        fun helpAt(x: Int, y: Int, w: Int) = x >= w - 28 && y < 22
 
         /** Which period chip a logical point hits, or null; the 4 chips share the width, the hit area spans the row. */
         fun chipAt(x: Int, y: Int, w: Int): TrendPeriod? =

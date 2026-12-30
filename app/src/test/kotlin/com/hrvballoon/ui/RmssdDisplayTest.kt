@@ -5,7 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** RMSSD in the session HUD, on the results card and in the Ranks table. */
+/** HRV (RMSSD) in the session HUD, on the results card and in the lists. */
 class RmssdDisplayTest {
     private val w = 160
     private val t = TestText.scene
@@ -59,7 +59,7 @@ class RmssdDisplayTest {
         val scene = RankScene(w, 284, t)
         for ((kind, bottom) in listOf(SessionRecord.KIND_TRAINING to 98, SessionRecord.KIND_RF_INCOMPLETE to 143)) {
             val px = scene.renderResult(rec(46.4, kind), 1, 1, null, 5_000, 3)
-            assertTrue(drawn(px, centred("RMSSD 46 MS", 2), bottom + 6, "RMSSD 46 MS", RankScene.TEXT, 2))
+            assertTrue(drawn(px, centred("HRV 46 MS", 2), bottom + 6, "HRV 46 MS", RankScene.TEXT, 2))
             assertTrue(drawn(px, centred(t.paced), bottom + 22, "DURING PACED BREATHING", RankScene.DIM))
         }
     }

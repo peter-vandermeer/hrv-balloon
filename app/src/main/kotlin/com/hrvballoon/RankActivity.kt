@@ -1,14 +1,19 @@
 package com.hrvballoon
 
+import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import android.provider.Settings as SysSettings
+import android.text.format.DateUtils
 import android.view.Choreographer
-import android.view.MotionEvent
 import android.view.View
 import android.view.accessibility.AccessibilityNodeInfo
+import android.window.OnBackInvokedCallback
+import android.window.OnBackInvokedDispatcher
 import com.hrvballoon.core.SessionRecord
 import com.hrvballoon.core.Trend
 import com.hrvballoon.core.TrendPeriod
@@ -16,15 +21,16 @@ import com.hrvballoon.core.TrendPoint
 import com.hrvballoon.core.coherenceTrend
 import com.hrvballoon.core.offersRate
 import com.hrvballoon.core.rankSessions
+import com.hrvballoon.ui.RankScene
 import com.hrvballoon.ui.RankView
 import java.time.ZoneId
 import java.util.Locale
 import kotlin.math.roundToInt
 
 /**
- * Star-ranked table of past sessions. With [EXTRA_RESULT] it first shows the results card for the
- * session whose start is [EXTRA_START]. Tapping a row opens that session's card; tapping a card returns to
- * the table; tapping elsewhere on the table closes. A converged search card is the offer itself: a tap
+ * Past sessions on three pages: ALL (newest first), RANKS (by stars) and TREND. With [EXTRA_RESULT] it first shows the results card for the
+ * session whose start is [EXTRA_START]. Tapping a row opens that session's card; tapping a card or Back returns to
+ * the page; tapping elsewhere on the page closes. The card of a search that just converged is the offer itself: a tap
  * returns [EXTRA_USE_RATE], Back skips.
  */
 class RankActivity : Activity() {
@@ -33,7 +39,7 @@ class RankActivity : Activity() {
     private lateinit var ranked: List<SessionRecord>
     private lateinit var points: List<TrendPoint>
     private lateinit var settings: Settings
-    private var pos = -1
+    private var backGuard: Any? = null   // OnBackInvokedCallback on Android 13+, set while a card opened from a list shows
 
     private val frame = object : Choreographer.FrameCallback {
         override fun doFrame(frameTimeNanos: Long) {
@@ -45,37 +51,44 @@ class RankActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val all = SessionStore(filesDir).load()
+        val all = SessionStore(filesDir).load().sortedByDescending { it.startMs }
         ranked = rankSessions(all)
         points = all.map { TrendPoint(it.startMs, it.validMs, it.coherence) }
         val start = intent.getLongExtra(EXTRA_START, -1)
-        val mine = all.lastOrNull { it.startMs == start }
-        pos = ranked.indexOfFirst { it.startMs == start }
+        val mine = all.firstOrNull { it.startMs == start }
+        val pos = ranked.indexOfFirst { it.startMs == start }
         settings = Settings(AndroidPrefs(this))
         currentRate = settings.rateBpm
         view = RankView(this).apply {
+            this.all = all
+            highlightAll = all.indexOfFirst { it.startMs == start }
             records = ranked
             highlight = pos
             hasUnranked = all.any { !it.ranked }
             lifetimeStars = settings.lifetimeStars
             blink = SysSettings.Global.getFloat(contentResolver, SysSettings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
             var touch: Pair<Float, Float>? = null
-            setOnTouchListener { v, ev -> if (ev.actionMasked == MotionEvent.ACTION_UP) { touch = ev.x to ev.y; v.performClick() }; true }
-            // A touch clicks at its y; an accessibility click (TalkBack double-tap) has none: act on the card, or open your own session.
+            onTap = { x, y -> touch = x to y; performClick() }
+            @SuppressLint("ClickableViewAccessibility")   // onTap above performs the click
+            setOnTouchListener { _, ev -> onTouch(ev) }
+            // A touch clicks at its y; an accessibility click (TalkBack double-tap) has none: act on the card, or open your own or the first session.
             setOnClickListener {
                 val at = touch.also { touch = null }
-                if (at != null) tap(at.first, at.second) else if (view.result != null) tap(0f, 0f) else if (pos >= 0) show(ranked[pos], pos) else finish()
+                if (at != null) tap(at.first, at.second) else if (view.result != null) closeCard()
+                else (mine ?: if (tab == RankScene.RANKS) ranked.firstOrNull() else all.firstOrNull())?.let { show(it, fromList = true) } ?: finish()
             }
         }
         // After the assignment: show() reads `view`, which is still unset inside the apply block above.
-        if (intent.getBooleanExtra(EXTRA_RESULT, false) && mine != null) show(mine, pos) else describe()
+        if (intent.getBooleanExtra(EXTRA_RESULT, false) && mine != null) show(mine, fromList = false) else describe()
         view.accessibilityDelegate = object : View.AccessibilityDelegate() {
             override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfo) {
                 super.onInitializeAccessibilityNodeInfo(host, info)
-                if (view.result == null) for ((id, label) in RankActions.available(view.tab)) info.addAction(AccessibilityNodeInfo.AccessibilityAction(id, getString(label)))
+                val actions = if (view.result == null) RankActions.available(view.tab) else listOf(RankActions.CARD_HELP to R.string.card_help_title)
+                for ((id, label) in actions) info.addAction(AccessibilityNodeInfo.AccessibilityAction(id, getString(label)))
             }
 
             override fun performAccessibilityAction(host: View, action: Int, args: Bundle?): Boolean {
+                if (action == RankActions.CARD_HELP && view.result != null) { showCardHelp(); return true }
                 val next = if (view.result == null) RankActions.perform(action, view.tab, settings.trendPeriod) else null
                 if (next == null) return super.performAccessibilityAction(host, action, args)
                 settings.trendPeriod = next.second
@@ -88,30 +101,63 @@ class RankActivity : Activity() {
         edgeToEdge(root)
     }
 
-    private fun show(r: SessionRecord, pos: Int) {
+    /** [fromList]: opened to look back at, so Back returns to the list and a search no longer offers its rate (Settings still does). */
+    private fun show(r: SessionRecord, fromList: Boolean) {
         view.result = r
-        view.rankPos = pos + 1
+        view.rankPos = ranked.indexOfFirst { it.startMs == r.startMs } + 1
         view.total = ranked.size
         view.best = ranked.firstOrNull()
-        view.offer = offersRate(r.kind, r.rateBpm, currentRate)
+        view.offer = !fromList && offersRate(r.kind, r.rateBpm, currentRate)
+        guardBack(fromList)
         view.week = r.coherence?.let { coherenceTrend(points, r.startMs, ZoneId.systemDefault(), TrendPeriod.D7) }
         view.invalidate()
         describe()
     }
 
     private fun tap(x: Float, y: Float) {
-        view.result?.let { r ->
-            if (view.offer) { setResult(RESULT_OK, Intent().putExtra(EXTRA_USE_RATE, r.rateBpm)); finish(); return }
-            view.result = null; view.invalidate(); describe(); return
-        }
+        if (view.result != null) { if (view.helpAtView(x, y)) showCardHelp() else closeCard(); return }
         val tab = view.tabAtView(x, y)
         if (tab >= 0) { RankActions.tabTap(tab, view.tab)?.let { showTab(it) } ?: finish(); return }
-        if (view.tab == 1) {
-            view.chipAtView(x, y)?.let { settings.trendPeriod = it; showTab(1) } ?: finish()
+        if (view.tab == RankScene.TREND) {
+            view.chipAtView(x, y)?.let { settings.trendPeriod = it; showTab(RankScene.TREND) } ?: finish()
             return
         }
-        val row = view.rowAtViewY(y)
-        if (row >= 0) show(ranked[row], row) else finish()
+        view.sessionAtViewY(y)?.let { show(it, fromList = true) } ?: finish()
+    }
+
+    /** A tap on the card: takes its offer, or goes to the list. */
+    private fun closeCard() {
+        val r = view.result ?: return
+        if (view.offer) { setResult(RESULT_OK, Intent().putExtra(EXTRA_USE_RATE, r.rateBpm)); finish(); return }
+        view.result = null
+        guardBack(false)
+        view.invalidate()
+        describe()
+    }
+
+    /** The "?" on the card. */
+    private fun showCardHelp() {
+        AlertDialog.Builder(this).setTitle(R.string.card_help_title)
+            .setMessage(getText(if (view.result?.isSearch == true) R.string.card_help_search else R.string.card_help_text))
+            .setPositiveButton(R.string.ok, null).show()
+    }
+
+    /** Android 13+: Back on a card opened from a list goes back to that list. */
+    private fun guardBack(on: Boolean) {
+        backFromCard = on
+        if (Build.VERSION.SDK_INT < 33) return
+        (backGuard as OnBackInvokedCallback?)?.let { onBackInvokedDispatcher.unregisterOnBackInvokedCallback(it) }
+        backGuard = if (!on) null else OnBackInvokedCallback { closeCard() }.also {
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, it)
+        }
+    }
+
+    private var backFromCard = false
+
+    @SuppressLint("GestureBackNavigation")   // reached on Android 12 only; 13+ use the OnBackInvokedCallback
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        if (backFromCard) closeCard() else @Suppress("DEPRECATION") super.onBackPressed()
     }
 
     /** Switches the page; the TREND page is read afresh, for the saved period. */
@@ -130,7 +176,11 @@ class RankActivity : Activity() {
             ?.let { getString(R.string.a11y_rmssd_graph, it.min().roundToInt(), it.max().roundToInt()) } ?: ""
         val rmssd = (r?.rmssd?.let { getString(R.string.a11y_rmssd, it.roundToInt()) } ?: "") + graph
         view.contentDescription = when {
-            r == null && view.tab == 1 -> trendDescription({ getString(it) }, view.trend!!, view.period, Locale.getDefault())
+            r == null && view.tab == RankScene.TREND -> trendDescription({ getString(it) }, view.trend!!, view.period, Locale.getDefault())
+            r == null && view.tab == RankScene.HISTORY -> if (view.all.isEmpty()) getString(R.string.a11y_none) else getString(R.string.a11y_all, view.all.take(7).joinToString(". ") { s ->
+                val day = DateUtils.formatDateTime(this, s.startMs, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME)
+                if (s.isSearch) "$day, " + getString(R.string.find_resonance) else "$day, " + resources.getQuantityString(R.plurals.a11y_stars, s.stars, s.stars)
+            })
             r == null && ranked.isEmpty() -> getString(R.string.a11y_no_ranked)
             r == null -> getString(R.string.a11y_best, ranked.take(7).mapIndexed { i, s ->
                 resources.getQuantityString(R.plurals.a11y_rank_item, s.stars, i + 1, s.stars)

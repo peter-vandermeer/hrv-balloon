@@ -61,6 +61,7 @@ class SmallSizesTest {
             }
         },
         "ranks" to { w, h -> RankScene(w, h, TestText.scene, zone = ZoneOffset.UTC).render(records(), 1, 5_000) },
+        "all" to { w, h -> RankScene(w, h, TestText.scene, zone = ZoneOffset.UTC).let { it.renderAll(records(), 1, it.maxScroll(records().size), 5_000) } },
         "ranksEmpty" to { w, h -> RankScene(w, h, TestText.scene, zone = ZoneOffset.UTC).render(emptyList(), -1, 5_000) },
         "result" to { w, h ->
             val r = records()

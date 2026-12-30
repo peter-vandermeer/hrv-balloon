@@ -10,6 +10,8 @@ class SceneText(get: (Int) -> String) {
     val hudPaced = get(R.string.hud_paced)
     val hudGuide = get(R.string.hud_guide)
     val hudTrace = get(R.string.hud_trace)
+    val tabAll = get(R.string.scene_tab_all)
+    val unfinished = get(R.string.scene_unfinished)
     val tabBest = get(R.string.scene_tab_best)
     val tabTrend = get(R.string.scene_tab_trend)
     val colSession = get(R.string.scene_col_session)

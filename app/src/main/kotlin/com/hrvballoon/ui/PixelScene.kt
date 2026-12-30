@@ -708,13 +708,7 @@ class PixelScene(val w: Int, val h: Int, seed: Long = 7) {
     val helpCy get() = topMargin + 9
     val helpShown get() = h >= HELP_MIN_H
 
-    private fun drawHelp() {
-        for (dy in -6..6) for (dx in -6..6) {
-            val d = dx * dx + dy * dy
-            if (d <= 38) put(helpCx + dx, helpCy + dy, if (d > 26) HUD_TEXT else PLATE)
-        }
-        for ((y, row) in QUESTION.withIndex()) for ((x, c) in row.withIndex()) if (c == '1') put(helpCx - 2 + x, helpCy - 3 + y, HUD_TEXT)
-    }
+    private fun drawHelp() = drawQuestion(helpCx, helpCy, HUD_TEXT, PLATE) { x, y, c -> put(x, y, c) }
 
     /** The guide's name runs up beside the foot of its bar, over the dark forest; the trace's name sits across its panel's top edge. */
     private fun drawCaptions(c: HudCaptions) {
@@ -859,7 +853,6 @@ class PixelScene(val w: Int, val h: Int, seed: Long = 7) {
         const val RMSSD_MARGIN = 34
         const val RMSSD_MIN_H = 200
         private const val HELP_MIN_H = 120
-        private val QUESTION = arrayOf("01110", "10001", "00001", "00110", "00100", "00000", "00100")
         /** Panel rows (yBot - yTop) below which the trace is skipped: 2.15 threw there (logical heights <= 75); from 76 it draws as 2.15. */
         const val TRACE_MIN_H = 2
         private const val ENVELOPE_H = 28
@@ -884,4 +877,15 @@ class PixelScene(val w: Int, val h: Int, seed: Long = 7) {
         /** Phases in which cloud undersides catch the low sun (amber to rose-violet). */
         val SUNLIT_PHASES = 3..9
     }
+}
+
+private val QUESTION = arrayOf("01110", "10001", "00001", "00110", "00100", "00000", "00100")
+
+/** The round "?" of the session scene and the results card, 13 px across. */
+internal fun drawQuestion(cx: Int, cy: Int, ink: Int, plate: Int, put: (Int, Int, Int) -> Unit) {
+    for (dy in -6..6) for (dx in -6..6) {
+        val d = dx * dx + dy * dy
+        if (d <= 38) put(cx + dx, cy + dy, if (d > 26) ink else plate)
+    }
+    for ((y, row) in QUESTION.withIndex()) for ((x, c) in row.withIndex()) if (c == '1') put(cx - 2 + x, cy - 3 + y, ink)
 }

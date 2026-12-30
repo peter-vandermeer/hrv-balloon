@@ -84,6 +84,12 @@ class ScreenshotDump {
         save("u_card_week", card(2.7, trend(TrendPeriod.D7, weekly)))
         save("u_card_oneday", card(2.7, trend(TrendPeriod.D7, listOf(point(0, 2.7)))))
         save("u_card_nocoherence", card(null, null))
+        val everything = List(30) { i -> graphed.copy(startMs = at - i * day * 9 / 7, stars = 6 + i * 7 % 25, kind = if (i % 9 == 3) SessionRecord.KIND_RF_SEARCH else SessionRecord.KIND_TRAINING) }
+        RankScene(180, 380, TestText.scene).let { s ->
+            save("u_all_tall", s.renderAll(everything, 0, 0, 5_000), 180, 380)
+            save("u_all_scrolled", s.renderAll(everything, 0, 130, 5_000), 180, 380)
+        }
+        save("u_all_two", ranks.renderAll(everything.take(2), -1, 0, 5_000))
         save("u_best_tabs", ranks.render(records, 1, 5_000))
         for (p in TrendPeriod.values()) save("u_trend_${p.name.lowercase()}", ranks.renderTrend(trend(p), p, 5_000))
         save("u_trend_empty", ranks.renderTrend(trend(TrendPeriod.D30, emptyList()), TrendPeriod.D30, 5_000))

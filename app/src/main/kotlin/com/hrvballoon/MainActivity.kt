@@ -88,8 +88,8 @@ class MainActivity : Activity(), HrmClient.Listener {
     private lateinit var balloon: BalloonView
     private lateinit var startStop: Button
     private lateinit var findButton: Button
-    private lateinit var moreRow: LinearLayout   // Ranks and Settings, under the two ways to start
-    private lateinit var ranksButton: Button
+    private lateinit var moreRow: LinearLayout   // History and Settings, under the two ways to start
+    private lateinit var historyButton: Button
     private lateinit var settingsButton: Button
     private lateinit var controls: LinearLayout
     private lateinit var helpTarget: View
@@ -103,7 +103,7 @@ class MainActivity : Activity(), HrmClient.Listener {
     private var latestHr: Int? = null
     private var lastHrAt = 0L
     private var foreground = false
-    private var inRanks = false   // our own Ranks screen is open: it keeps the idle link
+    private var inRanks = false   // our own History screen is open: it keeps the idle link
     private var linkClosed = false   // idle in the background: the client is closed (it cannot reopen) and onStart makes a new one
 
     private val session = SessionController(SystemClock::elapsedRealtime, System::currentTimeMillis) { SessionStore(filesDir).checkpoint(it) }
@@ -286,7 +286,7 @@ class MainActivity : Activity(), HrmClient.Listener {
             setOnClickListener { askEstimate { startSession(search = true, estimate = it) } }
         }
         styleStart()
-        ranksButton = Button(this).apply { setText(R.string.ranks); secondary(); setOnClickListener { openRanks(-1, result = false) } }
+        historyButton = Button(this).apply { setText(R.string.history); secondary(); setOnClickListener { openRanks(-1, result = false) } }
         settingsButton = Button(this).apply { setText(R.string.settings); secondary(); setOnClickListener { showSettings() } }
         controls = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -304,7 +304,7 @@ class MainActivity : Activity(), HrmClient.Listener {
             }
             // Two rows stay within the meadow (a fifth of the scene), clear of the balloon and the rabbits.
             addView(row(52, startStop, findButton))
-            moreRow = row(48, ranksButton, settingsButton)
+            moreRow = row(48, historyButton, settingsButton)
             addView(moreRow, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = px(6) })
         }
         // The "?" itself is drawn by the scene; this is its 48 dp touch and TalkBack target.
@@ -653,7 +653,6 @@ class MainActivity : Activity(), HrmClient.Listener {
         if (settings.vibrate) vibrator.vibrate(VibrationEffect.createOneShot(800, VibrationEffect.DEFAULT_AMPLITUDE))
     }
 
-    /** One idiom throughout: section header, then rows of label-left / control-right (stepper, segmented choice, ON/OFF switch). */
     private fun showSettings() = SettingsDialog(this, settings, main, object : SettingsDialog.Actions {
         override fun forgetStrap() {
             settings.deviceAddress = null

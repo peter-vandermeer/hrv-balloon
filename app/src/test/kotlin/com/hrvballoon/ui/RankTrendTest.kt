@@ -29,7 +29,8 @@ class RankTrendTest {
 
     @Test fun tabsAndChipsHitTheirAreas() {
         assertEquals(0, RankScene.tabAt(10, 5, 160))
-        assertEquals(1, RankScene.tabAt(100, 5, 160))
+        assertEquals(1, RankScene.tabAt(80, 5, 160))
+        assertEquals(2, RankScene.tabAt(159, 5, 160))
         assertEquals(-1, RankScene.tabAt(10, 20, 160))
         assertEquals(TrendPeriod.D7, RankScene.chipAt(10, 25, 160))
         assertEquals(TrendPeriod.D14, RankScene.chipAt(50, 25, 160))
@@ -40,13 +41,12 @@ class RankTrendTest {
         assertNull(RankScene.chipAt(10, 5, 160))
     }
 
-    @Test fun theActiveTabIsUnderlinedInItsHalf() {
+    @Test fun theActiveTabIsUnderlinedInItsThird() {
         val best = scene.render(emptyList(), -1, 0).copyOf()
         val trend = frame(trend(TrendPeriod.D7, 0 to 3.0), TrendPeriod.D7)
-        assertTrue(count(best, RankScene.TITLE, 0 until 80, 13..13) > 0)
-        assertEquals(0, count(best, RankScene.TITLE, 80 until 160, 13..13))
-        assertTrue(count(trend, RankScene.TITLE, 80 until 160, 13..13) > 0)
-        assertEquals(0, count(trend, RankScene.TITLE, 0 until 80, 13..13))
+        val all = scene.renderAll(emptyList(), -1, 0, 0).copyOf()
+        for ((i, px) in listOf(all, best, trend).withIndex()) for (third in 0..2)
+            assertEquals("page $i, third $third", third == i, count(px, RankScene.TITLE, third * 160 / 3 until (third + 1) * 160 / 3, 13..13) > 0)
     }
 
     @Test fun theChosenChipIsMarked() {

@@ -1,6 +1,7 @@
 package com.hrvballoon
 
 import com.hrvballoon.core.TrendPeriod
+import com.hrvballoon.ui.RankScene
 import com.hrvballoon.ui.TestText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -10,15 +11,18 @@ class RankActionsTest {
     private fun labels(tab: Int) = RankActions.available(tab).map { TestText.get(it.second) }
 
     @Test fun eachPageOffersTheOtherPageAndTrendAlsoThePeriods() {
-        assertEquals(listOf("Show trend"), labels(0))
-        assertEquals(listOf("Show best sessions", "Last 7 days", "Last 14 days", "Last 30 days", "Last year"), labels(1))
-        assertEquals(5, RankActions.available(1).map { it.first }.toSet().size)
+        assertEquals(listOf("Show ranks", "Show trend"), labels(RankScene.HISTORY))
+        assertEquals(listOf("Show all sessions", "Show trend"), labels(RankScene.RANKS))
+        assertEquals(listOf("Show all sessions", "Show ranks", "Last 7 days", "Last 14 days", "Last 30 days", "Last year"), labels(RankScene.TREND))
+        assertEquals(6, RankActions.available(RankScene.TREND).map { it.first }.toSet().size)
     }
 
     @Test fun performingSwitchesPageOrPeriod() {
-        assertEquals(1 to TrendPeriod.D14, RankActions.perform(RankActions.SHOW_TREND, 0, TrendPeriod.D14))
-        assertEquals(0 to TrendPeriod.D14, RankActions.perform(RankActions.SHOW_BEST, 1, TrendPeriod.D14))
-        for ((i, p) in TrendPeriod.values().withIndex()) assertEquals(1 to p, RankActions.perform(RankActions.available(1)[i + 1].first, 1, TrendPeriod.D30))
+        assertEquals(RankScene.TREND to TrendPeriod.D14, RankActions.perform(RankActions.SHOW_TREND, RankScene.HISTORY, TrendPeriod.D14))
+        assertEquals(RankScene.RANKS to TrendPeriod.D14, RankActions.perform(RankActions.SHOW_BEST, RankScene.TREND, TrendPeriod.D14))
+        assertEquals(RankScene.HISTORY to TrendPeriod.D14, RankActions.perform(RankActions.SHOW_ALL, RankScene.RANKS, TrendPeriod.D14))
+        for ((i, p) in TrendPeriod.values().withIndex())
+            assertEquals(RankScene.TREND to p, RankActions.perform(RankActions.available(RankScene.TREND)[i + 2].first, RankScene.TREND, TrendPeriod.D30))
     }
 
     @Test fun tappingTheShownTabClosesAndTheOtherSwitches() {
@@ -29,8 +33,8 @@ class RankActionsTest {
     }
 
     @Test fun anActionNotOfferedOnThePageDoesNothing() {
-        assertNull(RankActions.perform(RankActions.SHOW_BEST, 0, TrendPeriod.D30))
-        assertNull(RankActions.perform(RankActions.SHOW_TREND, 1, TrendPeriod.D30))
-        assertNull(RankActions.perform(RankActions.available(1)[1].first, 0, TrendPeriod.D30))
+        assertNull(RankActions.perform(RankActions.SHOW_BEST, RankScene.RANKS, TrendPeriod.D30))
+        assertNull(RankActions.perform(RankActions.SHOW_TREND, RankScene.TREND, TrendPeriod.D30))
+        assertNull(RankActions.perform(RankActions.available(RankScene.TREND)[2].first, RankScene.HISTORY, TrendPeriod.D30))
     }
 }
