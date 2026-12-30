@@ -20,6 +20,11 @@ object RankActions {
         RankScene.TREND to (SHOW_TREND to R.string.a11y_action_trend),
     )
 
+    /** The name of a drawn tab or period chip. */
+    fun name(a: RankScene.Area): Int =
+        if (a.kind == RankScene.Kind.PERIOD) periodLabels[a.index]
+        else when (a.index) { RankScene.HISTORY -> R.string.a11y_tab_all; RankScene.RANKS -> R.string.a11y_tab_ranks; else -> R.string.a11y_tab_trend }
+
     /** (action id, label string) offered on [tab]: the other pages, and on TREND the four periods. */
     fun available(tab: Int): List<Pair<Int, Int>> =
         PAGES.filterKeys { it != tab }.values.toList() +

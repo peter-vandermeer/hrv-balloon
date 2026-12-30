@@ -60,6 +60,24 @@ class RankScene(val w: Int, val h: Int, private val t: SceneText, seed: Long = 1
     fun allRowAt(y: Int, scroll: Int, count: Int): Int =
         if (y !in LIST_TOP until listBottom) -1 else ((y - LIST_TOP + scroll) / ROW_H).takeIf { it in 0 until count } ?: -1
 
+    /** Something to tap on the drawn page: [index] is the tab, the period or the row, by [kind]. Bounds are logical, right and bottom exclusive. */
+    class Area(val kind: Kind, val index: Int, val left: Int, val top: Int, val right: Int, val bottom: Int)
+    enum class Kind { TAB, PERIOD, SESSION, CARD_HELP }
+
+    /** What can be tapped on a page listing [count] sessions, or on a [card]; the same places as [tabAt], [chipAt], [allRowAt], [rowAt] and [helpAt]. */
+    fun areas(tab: Int, card: Boolean, count: Int, scroll: Int): List<Area> {
+        if (card) return listOf(Area(Kind.CARD_HELP, 0, w - 28, 0, w, 22))
+        val tabs = (0..2).map { Area(Kind.TAB, it, (it * w + 2) / 3, 0, ((it + 1) * w + 2) / 3, 17) }
+        fun chipX(i: Int) = 4 + (i * (w - 8) + 3) / 4
+        return tabs + when (tab) {
+            TREND -> PERIODS.indices.map { Area(Kind.PERIOD, it, chipX(it), 17, chipX(it + 1), 38) }
+            HISTORY -> (0 until count).map { it to LIST_TOP + it * ROW_H - scroll }
+                .filter { (_, top) -> top + ROW_H > LIST_TOP && top < listBottom }
+                .map { (i, top) -> Area(Kind.SESSION, i, 4, maxOf(top, LIST_TOP), w - 4, minOf(top + ROW_H, listBottom)) }
+            else -> (0 until minOf(count, MAX_ROWS)).map { Area(Kind.SESSION, it, 4, 30 + it * ROW_H, w - 4, 30 + (it + 1) * ROW_H) }
+        }
+    }
+
     /** The ALL page: every session, newest first, scrolled by [scroll] px; a resonance search shows its result in place of HRV and stars. */
     fun renderAll(records: List<SessionRecord>, highlight: Int, scroll: Int, timeMs: Long): IntArray {
         backdrop(timeMs)

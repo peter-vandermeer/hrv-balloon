@@ -35,7 +35,8 @@ rnd/
 .superpowers/
 .impeccable/
 .code-review-graph/
-.claude/
+.claude/*
+!.claude/skills/
 CLAUDE.local.md
 .slopconfig.yaml
 

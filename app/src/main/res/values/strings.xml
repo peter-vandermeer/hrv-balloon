@@ -98,6 +98,13 @@
     <string name="unnamed_strap">unnamed strap</string>
     <string name="scan_failed">Scan failed (code %d). Turn Bluetooth off and on again, then Rescan.</string>
     <string name="a11y_all">All sessions, newest first. %s. Double-tap to open the newest.</string>
+    <string name="a11y_tab_all">All</string>
+    <string name="a11y_tab_ranks">Ranks</string>
+    <string name="a11y_tab_trend">Trend</string>
+    <string name="a11y_newest">Newest session, %s</string>
+    <string name="a11y_session">Session, %s</string>
+    <string name="a11y_ranked">Rank %1$d, %2$s</string>
+    <string name="a11y_card_help">About these numbers</string>
     <string name="a11y_none">No sessions yet</string>
     <string name="card_help_title">What these numbers mean</string>
     <string name="card_help_text"><b>Stars</b>\nYour score: one for each 10 seconds in which the balloon touched the top. Lifetime counts all your sessions together.\n\n<b>Rhythm</b>\nHow closely your heart rate followed the breath guide, on average. At 100% it rises and falls as one smooth wave in time with the guide; a low number means it was uneven or out of time.\n\n<b>Coherence</b>\nHow much of the change in your heart rate sits in one steady wave, at whatever speed that wave has. 0 means scattered, and higher is steadier. Rhythm asks \"did it follow the guide?\"; coherence asks \"was it one clear wave at all?\". The bars are your last seven days, on a scale from 0 to 6, and a dash is a day without a score. This score is this app\'s own, so do not compare it with other apps.\n\n<b>HRV</b>\nHow much the time between heartbeats changes from beat to beat, in milliseconds, over the whole session (calculated with RMSSD). The graph shows the last 60 seconds at each moment, so it starts after the first minute. Sessions recorded before the graph was added have none.\n\nThere is no official good score for any of these. Compare them with your own earlier sessions, at the same difficulty and breathing speed.</string>

@@ -1,0 +1,47 @@
+launch
+wait Find resonance
+shot 01-main
+tap Settings
+wait Breathing speed
+shot 02-settings
+tap About Difficulty
+wait Choosing the difficulty
+shot 03-info
+tap OK
+find Advanced
+tap Show
+find Forget strap
+shot 04-advanced
+find How it all works
+tap Open
+wait Breathe gently
+shot 05-guide
+tap Breathe gently
+wait Slow breathing at 5 to 6
+shot 06-guide-topic
+tap Done
+wait Forget strap
+tap Done
+wait Find resonance
+tap History
+wait All sessions
+shot 07-history
+tap Ranks
+wait Best sessions
+shot 08-ranks
+tap Trend
+wait Coherence, last
+shot 09-trend
+tap All
+wait All sessions
+tap Newest session
+wait Session done
+shot 10-card
+tap About these numbers
+wait What these numbers mean
+shot 11-card-help
+tap OK
+back
+wait All sessions
+back
+wait Find resonance

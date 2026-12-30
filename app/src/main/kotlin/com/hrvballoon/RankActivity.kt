@@ -67,6 +67,7 @@ class RankActivity : Activity() {
             hasUnranked = all.any { !it.ranked }
             lifetimeStars = settings.lifetimeStars
             blink = SysSettings.Global.getFloat(contentResolver, SysSettings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
+            nameOf = ::name
             var touch: Pair<Float, Float>? = null
             onTap = { x, y -> touch = x to y; performClick() }
             @SuppressLint("ClickableViewAccessibility")   // onTap above performs the click
@@ -169,6 +170,18 @@ class RankActivity : Activity() {
         describe()
     }
 
+    private fun sessionName(s: SessionRecord) =
+        DateUtils.formatDateTime(this, s.startMs, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME) + ", " +
+            if (s.isSearch) getString(R.string.find_resonance) else resources.getQuantityString(R.plurals.a11y_stars, s.stars, s.stars)
+
+    private fun name(a: RankScene.Area): String = when (a.kind) {
+        RankScene.Kind.TAB, RankScene.Kind.PERIOD -> getString(RankActions.name(a))
+        RankScene.Kind.CARD_HELP -> getString(R.string.a11y_card_help)
+        RankScene.Kind.SESSION ->
+            if (view.tab == RankScene.RANKS) getString(R.string.a11y_ranked, a.index + 1, sessionName(ranked[a.index]))
+            else getString(if (a.index == 0) R.string.a11y_newest else R.string.a11y_session, sessionName(view.all[a.index]))
+    }
+
     /** The bitmap is opaque to TalkBack, so the description carries what it says. */
     private fun describe() {
         val r = view.result
@@ -178,8 +191,7 @@ class RankActivity : Activity() {
         view.contentDescription = when {
             r == null && view.tab == RankScene.TREND -> trendDescription({ getString(it) }, view.trend!!, view.period, Locale.getDefault())
             r == null && view.tab == RankScene.HISTORY -> if (view.all.isEmpty()) getString(R.string.a11y_none) else getString(R.string.a11y_all, view.all.take(7).joinToString(". ") { s ->
-                val day = DateUtils.formatDateTime(this, s.startMs, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME)
-                if (s.isSearch) "$day, " + getString(R.string.find_resonance) else "$day, " + resources.getQuantityString(R.plurals.a11y_stars, s.stars, s.stars)
+                sessionName(s)
             })
             r == null && ranked.isEmpty() -> getString(R.string.a11y_no_ranked)
             r == null -> getString(R.string.a11y_best, ranked.take(7).mapIndexed { i, s ->
@@ -197,6 +209,7 @@ class RankActivity : Activity() {
                 (r.meanShape?.let { (it * 100).roundToInt().let { pct -> resources.getQuantityString(R.plurals.a11y_rhythm, pct, pct) } } ?: "") + rmssd,
             )
         }
+        view.namesChanged()
     }
 
     override fun onResume() {

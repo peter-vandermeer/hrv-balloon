@@ -8,6 +8,10 @@ import android.graphics.Rect
 import android.view.GestureDetector
 import android.view.MotionEvent
 import android.view.View
+import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityNodeProvider
+import android.widget.Button
 import android.widget.OverScroller
 import com.hrvballoon.core.SessionRecord
 import com.hrvballoon.core.Trend
@@ -94,6 +98,82 @@ class RankView(context: Context) : View(context) {
     private var bitmap: Bitmap? = null
     private val dst = Rect()
     private val paint = Paint().apply { isFilterBitmap = false; isAntiAlias = false; isDither = false }
+
+    /** What a tappable place is called; the drawing itself has no names. */
+    var nameOf: ((RankScene.Area) -> String)? = null
+
+    private val areas get() = scene?.areas(tab, result != null, if (tab == RankScene.HISTORY) all.size else records.size, (scroll / scale).toInt()) ?: emptyList()
+
+    /** Offers each tappable place as a named button to TalkBack and to anything else that looks for buttons by name. */
+    private val names = object : AccessibilityNodeProvider() {
+        private var focused = HOST_VIEW_ID
+
+        // obtain() also works on phones older than its replacement.
+        @Suppress("DEPRECATION")
+        override fun createAccessibilityNodeInfo(id: Int): AccessibilityNodeInfo? {
+            val shown = areas
+            if (id == HOST_VIEW_ID) return AccessibilityNodeInfo.obtain(this@RankView).also { info ->
+                onInitializeAccessibilityNodeInfo(info)
+                if (nameOf != null) for (i in shown.indices) info.addChild(this@RankView, i)
+            }
+            val a = shown.getOrNull(id) ?: return null
+            val here = when (a.kind) {
+                RankScene.Kind.TAB -> a.index == tab
+                RankScene.Kind.PERIOD -> a.index == period.ordinal
+                else -> false
+            }
+            return AccessibilityNodeInfo.obtain(this@RankView, id).apply {
+                packageName = context.packageName
+                className = Button::class.java.name
+                contentDescription = nameOf?.invoke(a)
+                setParent(this@RankView)
+                val at = IntArray(2).also { getLocationOnScreen(it) }
+                setBoundsInScreen(Rect(a.left * scale, a.top * scale, a.right * scale, a.bottom * scale).apply { offset(at[0] + offsetX, at[1] + offsetY) })
+                isEnabled = true
+                isVisibleToUser = isShown
+                isSelected = here
+                isFocusable = true
+                // The shown tab closes the page when tapped, which its name does not say: not offered.
+                if (!(here && a.kind == RankScene.Kind.TAB)) {
+                    isClickable = true
+                    addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK)
+                }
+                isAccessibilityFocused = focused == id
+                addAction(if (focused == id) AccessibilityNodeInfo.AccessibilityAction.ACTION_CLEAR_ACCESSIBILITY_FOCUS else AccessibilityNodeInfo.AccessibilityAction.ACTION_ACCESSIBILITY_FOCUS)
+            }
+        }
+
+        override fun performAction(id: Int, action: Int, args: android.os.Bundle?): Boolean {
+            if (id == HOST_VIEW_ID) return performAccessibilityAction(action, args)
+            val a = areas.getOrNull(id) ?: return false
+            when (action) {
+                AccessibilityNodeInfo.ACTION_CLICK -> {
+                    if (a.kind == RankScene.Kind.TAB && a.index == tab) return false
+                    onTap?.invoke(offsetX + (a.left + a.right) * scale / 2f, offsetY + (a.top + a.bottom) * scale / 2f)
+                }
+                AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS -> { if (focused == id) return false; focused = id; tell(id, AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED) }
+                AccessibilityNodeInfo.ACTION_CLEAR_ACCESSIBILITY_FOCUS -> { if (focused != id) return false; focused = HOST_VIEW_ID; tell(id, AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUS_CLEARED) }
+                else -> return false
+            }
+            return true
+        }
+
+        @Suppress("DEPRECATION")
+        private fun tell(id: Int, type: Int) {
+            val event = AccessibilityEvent.obtain(type)
+            event.packageName = context.packageName
+            event.className = Button::class.java.name
+            event.setSource(this@RankView, id)
+            parent?.requestSendAccessibilityEvent(this@RankView, event)
+        }
+    }
+
+    override fun getAccessibilityNodeProvider(): AccessibilityNodeProvider = names
+
+    /** The page changed, so its named places did too. */
+    fun namesChanged() {
+        parent?.notifySubtreeAccessibilityStateChanged(this, this, AccessibilityEvent.CONTENT_CHANGE_TYPE_SUBTREE)
+    }
 
     override fun performClick() = super.performClick()
 
