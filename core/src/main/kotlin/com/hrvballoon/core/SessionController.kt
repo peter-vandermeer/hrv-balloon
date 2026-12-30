@@ -19,7 +19,7 @@ class SessionSetup(
     )
 }
 
-class StopResult(val outcome: SessionOutcome, val saved: Boolean, val csvFailed: Boolean, val csvName: String)
+class StopResult(val outcome: SessionOutcome, val saved: Boolean, val csvFailed: Boolean, val csvName: String, val record: SessionRecord)
 
 /** The session's life: start, packets, leaving and returning, stop, and the history rows written along the way. */
 class SessionController(
@@ -112,21 +112,21 @@ class SessionController(
         val e = engine ?: return null
         away = false
         val end = minOf(endAtMs, lengthMs)   // the timer fires a frame late
-        val (outcome, saved) = save(e, e.stop(end), end, rateBpm)
+        val (outcome, saved, record) = save(e, e.stop(end), end, rateBpm)
         engine = null
-        return StopResult(outcome, saved, csv?.failed == true, csvName)
+        return StopResult(outcome, saved, csv?.failed == true, csvName, record)
     }
 
     /**
      * Writes the session's history row as it stands at [endAtMs]: on leaving the app, so that a session survives the app
      * being swiped away or killed, and at the end, when the later row replaces the earlier one
-     * (SessionHistory.parse). Returns the outcome and whether the row was written.
+     * (SessionHistory.parse). Returns the outcome, whether the row was written, and the row.
      */
-    private fun save(e: SessionEngine, summary: Summary, endAtMs: Long, currentRate: Double): Pair<SessionOutcome, Boolean> {
+    private fun save(e: SessionEngine, summary: Summary, endAtMs: Long, currentRate: Double): Triple<SessionOutcome, Boolean, SessionRecord> {
         val finalRate = e.pacer.rateAt(endAtMs.toDouble())   // exclude any change still waiting for the next inhale
         val outcome = sessionOutcome(search, finalRate, currentRate, summary.rfBest, summary.rfConverged, summary.rfNoPeak, summary.rfProbes)
         val record = SessionRecord.of(startWall, summary, outcome, search, estimate)
-        return outcome to checkpoint(record)
+        return Triple(outcome, checkpoint(record), record)
     }
 
     companion object {

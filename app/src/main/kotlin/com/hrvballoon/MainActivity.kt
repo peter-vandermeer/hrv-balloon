@@ -125,6 +125,8 @@ class MainActivity : Activity(), HrmClient.Listener {
     /** Rhythm, not swing, is holding the balloon down (with hysteresis); shown as the Steady label. */
     private var steady = false
     private var pendingResult: Long? = null
+    /** Other limits to offer once the last session's card is closed. */
+    private var advice: LimitAdvice? = null
     private var estimateDialog: AlertDialog? = null
     /** Foreground stop: when the landing began and the height it began from; -1 = no landing running. */
     private var landingAt = -1L
@@ -540,6 +542,7 @@ class MainActivity : Activity(), HrmClient.Listener {
             version, settings.deviceAddress ?: "?", settings.deviceName,
         )
         session.start(setup, out, csvName, now)
+        advice = null
         guardBack(true)
         smoother = Smoother(settings.responseMs)
         starCounter = StarCounter()
@@ -617,6 +620,7 @@ class MainActivity : Activity(), HrmClient.Listener {
     private fun stopSession(cue: Boolean, endAtMs: Long = session.now()) {
         val r = session.stop(settings.rateBpm, endAtMs) ?: return
         val outcome = r.outcome
+        advice = LimitAdvice.of(r.record, settings.floorBpm, settings.ceilingBpm)?.takeUnless(settings::declined)
         guardBack(false)
         frozen = false
         target = 0.0
@@ -663,7 +667,7 @@ class MainActivity : Activity(), HrmClient.Listener {
             pick()
         }
         override fun rescan() = pick()
-        override fun showHelp() = this@MainActivity.showHelp()
+        override fun showGuide() = this@MainActivity.showGuide()
         override fun closed() { balloon.sceneSeed = settings.sceneSeed.toLong(); styleStart(); renderStatus() }
     }).show()
 
@@ -681,23 +685,33 @@ class MainActivity : Activity(), HrmClient.Listener {
         helpTarget.translationY = at.second - helpTarget.height / 2f
     }
 
-    /** The "?": what the picture means, in a few lines; the full list of numbers is one tap further. */
+    /** The "?": what the picture means, in a few lines; the whole Guide is one tap further. */
     private fun showAbout() {
         AlertDialog.Builder(this).setTitle(R.string.about_title).setMessage(getText(R.string.about_text))
             .setPositiveButton(R.string.ok, null)
-            .setNeutralButton(R.string.about_more) { _, _ -> showHelp() }
+            .setNeutralButton(R.string.about_more) { _, _ -> showGuide() }
             .show()
     }
 
-    private fun showHelp() {
-        val version = appVersion()
-        val dialog = AlertDialog.Builder(this).setTitle(R.string.help_title).setMessage(R.string.help_text)
-            .setPositiveButton(R.string.ok, null)
-            .setNeutralButton(getString(R.string.help_updates, version)) { _, _ ->
-                try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(RELEASES_URL))) }
-                catch (_: ActivityNotFoundException) { Toast.makeText(this, getString(R.string.updates_no_browser, RELEASES_URL), Toast.LENGTH_LONG).show() }
-            }.show()
-        dialog.getButton(AlertDialog.BUTTON_NEUTRAL).contentDescription = getString(R.string.a11y_updates, version)
+    private fun showGuide() = GuideDialog(this, main, appVersion()) {
+        try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(RELEASES_URL))) }
+        catch (_: ActivityNotFoundException) { Toast.makeText(this, getString(R.string.updates_no_browser, RELEASES_URL), Toast.LENGTH_LONG).show() }
+    }.show()
+
+    /** Back from the results card of a session with nearly all the stars, or none: offers other balloon limits, once. */
+    private fun offerLimits() {
+        val a = advice ?: return
+        advice = null
+        if (session.running) return
+        val level = a.difficulty?.let { getString(listOf(R.string.difficulty_easy, R.string.difficulty_medium, R.string.difficulty_hard)[it.ordinal]) }
+        AlertDialog.Builder(this).setTitle(if (a.harder) R.string.advice_harder_title else R.string.advice_easier_title)
+            .setMessage(getString(if (a.harder) R.string.advice_harder else R.string.advice_easier, a.stars, a.possible, settings.floorBpm, a.floorBpm, settings.ceilingBpm, a.ceilingBpm))
+            .setPositiveButton(if (level != null) getString(R.string.advice_use_level, level) else getString(R.string.advice_use)) { _, _ ->
+                settings.floorBpm = a.floorBpm
+                settings.ceilingBpm = a.ceilingBpm
+            }
+            .setNegativeButton(R.string.advice_keep) { _, _ -> settings.decline(a) }
+            .show()
     }
 
     // ---- connection ----
@@ -724,7 +738,10 @@ class MainActivity : Activity(), HrmClient.Listener {
         super.onActivityResult(requestCode, resultCode, data)
         when (requestCode) {
             REQ_BT -> if (resultCode == RESULT_OK) { if (link == Link.BT_OFF) connectOrPick() } else { link = Link.BT_OFF; renderStatus() }
-            REQ_RANKS -> if (resultCode == RESULT_OK) data?.getDoubleExtra(RankActivity.EXTRA_USE_RATE, 0.0)?.takeIf { it > 0 }?.let { useRate(it) }
+            REQ_RANKS -> {
+                if (resultCode == RESULT_OK) data?.getDoubleExtra(RankActivity.EXTRA_USE_RATE, 0.0)?.takeIf { it > 0 }?.let { useRate(it) }
+                offerLimits()
+            }
         }
     }
 

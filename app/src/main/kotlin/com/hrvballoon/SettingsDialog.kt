@@ -5,13 +5,7 @@ import android.app.AlertDialog
 import android.app.Dialog
 import android.os.Handler
 import android.view.View
-import android.view.ViewGroup.LayoutParams.MATCH_PARENT
-import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
-import android.view.WindowInsets
-import android.widget.LinearLayout
-import android.widget.ScrollView
 import com.hrvballoon.core.stepRateTenths
-import com.hrvballoon.ui.Chrome
 import com.hrvballoon.ui.SettingsWidgets
 import java.util.Locale
 
@@ -20,7 +14,7 @@ class SettingsDialog(private val activity: Activity, private val settings: Setti
     interface Actions {
         fun forgetStrap()
         fun rescan()
-        fun showHelp()
+        fun showGuide()
         /** Back and Done both close the screen, and each may have changed settings. */
         fun closed()
     }
@@ -29,7 +23,11 @@ class SettingsDialog(private val activity: Activity, private val settings: Setti
 
     fun show() {
         val ui = SettingsWidgets(activity, main)
-        val dialog = Dialog(activity, R.style.AppTheme)
+        lateinit var dialog: Dialog
+        val aboutLimits = {
+            AlertDialog.Builder(activity).setTitle(R.string.guide_limits_title).setMessage(activity.getText(R.string.limits_info)).setPositiveButton(R.string.ok, null).show()
+            Unit
+        }
 
         val breathing = ui.card(
             ui.setting(str(R.string.settings_rate), str(R.string.settings_rate_note), ui.stepper(str(R.string.settings_rate), { String.format(Locale.ROOT, "%.1f", settings.rateBpm) },
@@ -47,7 +45,7 @@ class SettingsDialog(private val activity: Activity, private val settings: Setti
         )
         val game = ui.card(
             ui.setting(str(R.string.settings_difficulty), str(R.string.settings_difficulty_note), below = ui.choice(
-                listOf(R.string.difficulty_easy, R.string.difficulty_medium, R.string.difficulty_hard).map(::str), { settings.difficulty?.ordinal ?: -1 }, wide = true) { settings.difficulty = Difficulty.entries[it] }),
+                listOf(R.string.difficulty_easy, R.string.difficulty_medium, R.string.difficulty_hard).map(::str), { settings.difficulty?.ordinal ?: -1 }, wide = true) { settings.difficulty = Difficulty.entries[it] }, onInfo = aboutLimits),
         )
         val strap = ui.card(
             // The saved strap stays until another is picked; Cancel leaves the link as it was.
@@ -57,9 +55,9 @@ class SettingsDialog(private val activity: Activity, private val settings: Setti
 
         val more = listOfNotNull(
             ui.setting(str(R.string.settings_lift), str(R.string.settings_lift_note), ui.stepper(str(R.string.settings_lift), { "${settings.floorBpm}" },
-                { settings.stepFloor(-1) }, { settings.stepFloor(1) })),
+                { settings.stepFloor(-1) }, { settings.stepFloor(1) }), onInfo = aboutLimits),
             ui.setting(str(R.string.settings_ceiling), str(R.string.settings_ceiling_note), ui.stepper(str(R.string.settings_ceiling), { "${settings.ceilingBpm}" },
-                { settings.stepCeiling(-1) }, { settings.stepCeiling(1) })),
+                { settings.stepCeiling(-1) }, { settings.stepCeiling(1) }), onInfo = aboutLimits),
             ui.setting(str(R.string.settings_scene), str(R.string.settings_scene_note), ui.stepper(str(R.string.settings_scene), { "${settings.sceneSeed}" },
                 { settings.stepScene(-1) }, { settings.stepScene(1) })),
             ui.setting(str(R.string.settings_save_csv), str(R.string.settings_save_csv_note), ui.onOff(settings.saveCsv) { settings.saveCsv = it }),
@@ -78,30 +76,10 @@ class SettingsDialog(private val activity: Activity, private val settings: Setti
             toggle.setText(if (open) R.string.hide else R.string.show)
         }
         val advanced = ui.card(ui.setting(str(R.string.settings_advanced), str(R.string.settings_advanced_note), toggle), *more.toTypedArray())
-        val help = ui.card(ui.setting(str(R.string.help_title), null, ui.small(str(R.string.help)).apply { setOnClickListener { actions.showHelp() } }))
+        val guide = ui.card(ui.setting(str(R.string.guide_title), str(R.string.settings_guide_note), ui.small(str(R.string.open)).apply { setOnClickListener { actions.showGuide() } }))
 
-        val list = LinearLayout(activity).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(ui.px(12), 0, ui.px(12), ui.px(16))
-            for (card in listOf(breathing, game, strap, advanced, help)) addView(card, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = ui.px(10) })
-        }
-        val root = LinearLayout(activity).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Chrome.NAVY)
-            addView(ui.titleBar(str(R.string.settings), str(R.string.done)) { dialog.dismiss() })
-            addView(ScrollView(activity).apply { addView(list) }, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
-        }
         ui.refresh()
-        dialog.setContentView(root)
-        dialog.window?.apply {
-            setLayout(MATCH_PARENT, MATCH_PARENT)
-            setDecorFitsSystemWindows(false)
-        }
-        root.setOnApplyWindowInsetsListener { v, insets ->
-            val b = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
-            v.setPadding(b.left, b.top, b.right, b.bottom)
-            WindowInsets.CONSUMED
-        }
+        dialog = ui.fullScreen(activity, str(R.string.settings), listOf(breathing, game, strap, advanced, guide))
         dialog.setOnDismissListener { actions.closed() }
         dialog.show()
     }

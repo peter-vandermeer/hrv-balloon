@@ -64,6 +64,6 @@ class HistoryPageTest {
 
     @Test fun onlyTheHelpTextsSayRmssd() {
         val saying = TestText.strings.filterValues { "RMSSD" in it }.keys
-        assertEquals(setOf("about_text", "help_text", "card_help_text", "card_help_search"), saying)
+        assertEquals(setOf("about_text", "help_text", "card_help_text", "card_help_search", "guide_measure"), saying)
     }
 }

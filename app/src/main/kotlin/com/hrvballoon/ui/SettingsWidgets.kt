@@ -1,17 +1,23 @@
 package com.hrvballoon.ui
 
+import android.app.Activity
+import android.app.Dialog
 import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Handler
+import android.text.util.Linkify
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+import android.view.WindowInsets
 import android.widget.Button
+import android.widget.FrameLayout
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.Switch
 import android.widget.TextView
 import com.hrvballoon.R
@@ -46,8 +52,80 @@ class SettingsWidgets(private val context: Context, private val main: Handler) {
         rows.filterNotNull().forEach { addView(it) }
     }
 
-    /** A setting: its name, a quieter line on what it does, the [control] at the right or [below] at full width. */
-    fun setting(name: String, note: String?, control: View? = null, below: View? = null) = LinearLayout(context).apply {
+    /** A page over the whole screen: a title bar with Done, then [cards], scrolling. Not shown yet. */
+    fun fullScreen(activity: Activity, title: String, cards: List<View>): Dialog {
+        val dialog = Dialog(activity, R.style.AppTheme)
+        val list = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(px(12), 0, px(12), px(16))
+            for (card in cards) addView(card, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = px(10) })
+        }
+        val root = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Chrome.NAVY)
+            addView(titleBar(title, context.getString(R.string.done)) { dialog.dismiss() })
+            addView(ScrollView(context).apply { addView(list) }, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
+        }
+        dialog.setContentView(root)
+        dialog.window?.apply {
+            setLayout(MATCH_PARENT, MATCH_PARENT)
+            setDecorFitsSystemWindows(false)
+        }
+        root.setOnApplyWindowInsetsListener { v, insets ->
+            val b = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
+            v.setPadding(b.left, b.top, b.right, b.bottom)
+            WindowInsets.CONSUMED
+        }
+        return dialog
+    }
+
+    /** A card that shows its [title] and unfolds [text] on a tap; web addresses in it open in the browser. */
+    fun topic(title: String, text: CharSequence): View {
+        val body = TextView(context).apply {
+            autoLinkMask = Linkify.WEB_URLS
+            setLinkTextColor(Chrome.YELLOW)
+            this.text = text
+            textSize = 15f
+            setLineSpacing(0f, 1.15f)
+            setPadding(0, 0, px(4), px(12))
+            visibility = View.GONE
+        }
+        val mark = TextView(context).apply { this.text = "+"; textSize = 20f; setTextColor(Chrome.YELLOW); importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }
+        val head = LinearLayout(context).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = px(52)
+            addView(TextView(context).apply { this.text = title; textSize = 16f }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+            addView(mark)
+            isAccessibilityHeading = true
+            stateDescription = context.getString(R.string.show)
+            setOnClickListener {
+                val open = body.visibility == View.GONE
+                body.visibility = if (open) View.VISIBLE else View.GONE
+                mark.text = if (open) "−" else "+"
+                stateDescription = context.getString(if (open) R.string.hide else R.string.show)
+            }
+        }
+        return card(head, body)
+    }
+
+    /** The circled "i": explains the setting called [name]. */
+    private fun infoMark(name: String, onInfo: () -> Unit) = FrameLayout(context).apply {
+        contentDescription = context.getString(R.string.info, name)
+        setOnClickListener { onInfo() }
+        addView(TextView(context).apply {
+            setText(R.string.info_glyph)
+            textSize = 13f
+            typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD_ITALIC)
+            setTextColor(Chrome.YELLOW)
+            gravity = Gravity.CENTER
+            includeFontPadding = false
+            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setStroke(px(1).coerceAtLeast(1), Chrome.YELLOW) }
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }, FrameLayout.LayoutParams(px(22), px(22), Gravity.CENTER))
+    }
+
+    /** A setting: its name, a quieter line on what it does, the [control] at the right or [below] at full width; [onInfo] adds a circled "i". */
+    fun setting(name: String, note: String?, control: View? = null, below: View? = null, onInfo: (() -> Unit)? = null) = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
         setPadding(0, px(8), 0, px(8))
         if (control is Switch) control.contentDescription = name
@@ -61,6 +139,7 @@ class SettingsWidgets(private val context: Context, private val main: Handler) {
             gravity = Gravity.CENTER_VERTICAL
             minimumHeight = px(48)
             addView(words, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+            if (onInfo != null) addView(infoMark(name, onInfo), LinearLayout.LayoutParams(px(44), px(48)))
             if (control != null) addView(control, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
         })
         if (below != null) addView(below, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))

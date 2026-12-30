@@ -40,12 +40,17 @@ class Settings(private val p: Prefs) {
     fun stepFloor(delta: Int) { floorBpm = (floorBpm + delta).coerceIn(0, ceilingBpm - MIN_GAP) }
 
     /** Step the sky ceiling, keeping it at most 40 and at least [MIN_GAP] above the lift threshold. */
-    fun stepCeiling(delta: Int) { ceilingBpm = (ceilingBpm + delta).coerceIn(floorBpm + MIN_GAP, 40) }
+    fun stepCeiling(delta: Int) { ceilingBpm = (ceilingBpm + delta).coerceIn(floorBpm + MIN_GAP, MAX_CEILING) }
 
     /** Null when the limits were set one by one to something else. */
     var difficulty: Difficulty?
         get() = Difficulty.entries.firstOrNull { it.floorBpm == floorBpm && it.ceilingBpm == ceilingBpm }
         set(v) { if (v != null) { floorBpm = v.floorBpm; ceilingBpm = v.ceilingBpm } }
+
+    /** Advice turned down: not repeated in the same direction until the limits change. */
+    fun declined(a: LimitAdvice) = p.getString("adviceDeclined", null) == adviceKey(a)
+    fun decline(a: LimitAdvice) = p.put("adviceDeclined", adviceKey(a))
+    private fun adviceKey(a: LimitAdvice) = "$floorBpm,$ceilingBpm,${a.harder}"
 
     /** Seed of the main [com.hrvballoon.ui.PixelScene]; 7 is the scene of all earlier versions. */
     var sceneSeed: Int
@@ -115,6 +120,7 @@ class Settings(private val p: Prefs) {
 
     companion object {
         val SCENE_SEEDS = 1..99
-        private const val MIN_GAP = 5
+        const val MIN_GAP = 5
+        const val MAX_CEILING = 40
     }
 }
