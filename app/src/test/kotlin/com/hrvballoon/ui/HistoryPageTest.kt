@@ -25,13 +25,31 @@ class HistoryPageTest {
     @Test fun rowsShowTheDayHrvAndStarsAndSearchesTheirResult() {
         val px = scene.renderAll(listOf(rec(0), rec(1, SessionRecord.KIND_RF_SEARCH), rec(2, validMs = 1_000), rec(364)), -1, 0, 5_000).copyOf()
         fun y(i: Int) = 30 + i * RankScene.ROW_H + 6
-        assertTrue(drawn(px, 8, y(0), "30 DEC", RankScene.TEXT))
-        assertTrue(drawn(px, 43, y(0), "08:00", RankScene.DIM))
+        assertTrue(drawn(px, 8, y(0), "2026-12-30", RankScene.TEXT))
+        assertTrue(drawn(px, 63, y(0), "08:00", RankScene.DIM))
         assertTrue(drawn(px, w - 42 - PixelFont.width("44"), y(0), "44", RankScene.TEXT))
         assertTrue(drawn(px, w - 12 - PixelFont.width("*7"), y(0), "*7", RankScene.TEXT))
         assertTrue(drawn(px, w - 12 - PixelFont.width("RESONANCE 5.4"), y(1), "RESONANCE 5.4", RankScene.HIGHLIGHT))
-        assertTrue("short sessions are listed too", drawn(px, 8, y(2), "28 DEC", RankScene.TEXT))
-        assertTrue("another year is named", drawn(px, 8, y(3), "31 DEC", RankScene.TEXT) && drawn(px, 43, y(3), "2025", RankScene.DIM))
+        assertTrue("short sessions are listed too", drawn(px, 8, y(2), "2026-12-28", RankScene.TEXT))
+        assertTrue("another year is named", drawn(px, 8, y(3), "2025-12-31", RankScene.TEXT) && drawn(px, 63, y(3), "08:00", RankScene.DIM))
+        assertFalse("no room beside a search result here", drawn(px, 63, y(1), "08:00", RankScene.DIM))
+    }
+
+    @Test fun datesReadTheSameInBothListsAndGetTheirTimeWhereItFits() {
+        for ((width, fits) in listOf(160 to false, 180 to true)) {
+            val s = RankScene(width, 380, t, zone = ZoneOffset.UTC)
+            fun has(px: IntArray, x: Int, row: Int, text: String, color: Int): Boolean {
+                var ok = true
+                PixelFont.draw(x, 30 + row * RankScene.ROW_H + 6, text, color) { px0, py, c -> if (px[py * width + px0] != c) ok = false }
+                return ok
+            }
+            val ranks = s.render(listOf(rec(0)), -1, 5_000).copyOf()
+            assertTrue(has(ranks, 30, 0, "2026-12-30", RankScene.DIM))
+            assertEquals(fits, has(ranks, 85, 0, "08:00", RankScene.DIM))
+            val all = s.renderAll(listOf(rec(0, SessionRecord.KIND_RF_SEARCH)), -1, 0, 5_000).copyOf()
+            assertTrue(has(all, 8, 0, "2026-12-30", RankScene.TEXT))
+            assertEquals(fits, has(all, 63, 0, "08:00", RankScene.DIM))
+        }
     }
 
     @Test fun theListScrollsToItsLastSessionAndTapsFollowIt() {

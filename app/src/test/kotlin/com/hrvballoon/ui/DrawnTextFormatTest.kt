@@ -17,13 +17,13 @@ class DrawnTextFormatTest {
     private val zone = ZoneId.of("-07:00")
     private val at = Instant.parse("2026-10-25T17:34:56Z").toEpochMilli()
 
-    @Test fun aRankRowShowsItsStartAsMonthDayHourMinuteInTheScenesZone() {
-        val scene = RankScene(160, 284, TestText.scene, zone = zone)
+    @Test fun aRankRowShowsItsStartAsFullDateHourMinuteInTheScenesZone() {
+        val scene = RankScene(180, 380, TestText.scene, zone = zone)
         val px = scene.render(listOf(rec(at)), -1, 0)
         val rowTop = 30
         val y = rowTop + (RankScene.ROW_H - PixelFont.H) / 2
         val expected = HashSet<Int>()
-        PixelFont.draw(30, y, "10-25 10:34", RankScene.DIM) { x, yy, _ -> expected += yy * scene.w + x }
+        PixelFont.draw(30, y, "2026-10-25 10:34", RankScene.DIM) { x, yy, _ -> expected += yy * scene.w + x }
         val drawn = (rowTop until rowTop + RankScene.ROW_H).flatMap { r -> (30 until scene.w - 12).map { r * scene.w + it } }
             .filter { px[it] == RankScene.DIM }.toSet()
         assertEquals(expected, drawn)

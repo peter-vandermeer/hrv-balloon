@@ -26,9 +26,8 @@ class RankScene(val w: Int, val h: Int, private val t: SceneText, seed: Long = 1
     private var clipTop = 0   // rows [put] may touch: the scrolled list stays inside its panel
     private var clipBottom = h
     internal val twinkles: List<IntArray>   // x, y, phase; internal for the tests
-    private val dateFmt = DateTimeFormatter.ofPattern("MM-dd", Locale.ROOT)
+    private val dateFmt = DateTimeFormatter.ofPattern("yyyy-MM-dd", Locale.ROOT)
     private val timeFmt = DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT)
-    private val dayFmt = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH)
     private val fullFmt = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm", Locale.ROOT)
 
     init {
@@ -85,7 +84,6 @@ class RankScene(val w: Int, val h: Int, private val t: SceneText, seed: Long = 1
         surface(4, 17, w - 4, bottom, SURFACE)
         clipTop = LIST_TOP
         clipBottom = bottom
-        val years = records.firstOrNull()?.let { at(it).year }
         for (i in records.indices) {
             val top = LIST_TOP + i * ROW_H - scroll
             if (top >= bottom) break
@@ -94,10 +92,6 @@ class RankScene(val w: Int, val h: Int, private val t: SceneText, seed: Long = 1
             val y = top + (ROW_H - PixelFont.H) / 2
             val color = if (i == highlight) HIGHLIGHT else TEXT
             if (i == highlight) surface(5, top, w - 5, top + ROW_H - 1, SELECTION)
-            val whenAt = at(r)
-            val day = dayFmt.format(whenAt).uppercase(Locale.ROOT)
-            text(8, y, day, color)
-            text(8 + 7 * PixelFont.ADVANCE, y, if (whenAt.year == years) timeFmt.format(whenAt) else "${whenAt.year}", DIM)
             if (r.isSearch) {
                 val found = when (r.kind) {
                     SessionRecord.KIND_RF_SEARCH -> String.format(Locale.ROOT, t.resonance, r.rateBpm)
@@ -105,7 +99,9 @@ class RankScene(val w: Int, val h: Int, private val t: SceneText, seed: Long = 1
                     else -> t.unfinished
                 }
                 rightText(w - 12, y, found, if (r.kind == SessionRecord.KIND_RF_SEARCH) HIGHLIGHT else DIM)
+                date(8, y, r, color, w - 12 - PixelFont.width(found))
             } else {
+                date(8, y, r, color, w - 42 - HRV_W)
                 rightText(w - 12, y, "*${r.stars}", color)
                 rightText(w - 42, y, hrv(r), color)
             }
@@ -132,6 +128,15 @@ class RankScene(val w: Int, val h: Int, private val t: SceneText, seed: Long = 1
     }
 
     private fun at(r: SessionRecord) = Instant.ofEpochMilli(r.startMs).atZone(zone ?: ZoneId.systemDefault())
+
+    /** The session's date, and its time unless a narrow screen has no room for it before [end]. */
+    private fun date(x: Int, y: Int, r: SessionRecord, color: Int, end: Int) {
+        val whenAt = at(r)
+        val day = dateFmt.format(whenAt)
+        val time = " " + timeFmt.format(whenAt)
+        text(x, y, day, color)
+        if (x + PixelFont.width(day + time) + PixelFont.ADVANCE <= end) text(x + day.length * PixelFont.ADVANCE, y, time, DIM)
+    }
 
     private fun hrv(r: SessionRecord) = r.rmssd?.roundToInt()?.coerceAtMost(999)?.toString() ?: "--"
 
@@ -170,8 +175,7 @@ class RankScene(val w: Int, val h: Int, private val t: SceneText, seed: Long = 1
             text(8, y, compactCount(i + 1), color)
             rightText(w - 12, y, "*${r.stars}", color)
             rightText(w - 42, y, hrv(r), color)
-            val whenAt = at(r)
-            text(30, y, "${dateFmt.format(whenAt)} ${timeFmt.format(whenAt)}", DIM)
+            date(30, y, r, DIM, w - 42 - HRV_W)
         }
         if (records.isNotEmpty()) text(centred(t.rmssdNote), tableBottom + 6, t.rmssdNote, DIM)
         text(centred(t.tapRow), h - 30, t.tapRow, DIM)
@@ -564,6 +568,7 @@ class RankScene(val w: Int, val h: Int, private val t: SceneText, seed: Long = 1
         const val BAR = 0xFF9A72D6.toInt()
         const val CARET = 0xFFFF8A5B.toInt()
         const val SURFACE = 0xFF18152E.toInt()
+        private val HRV_W = PixelFont.width("999")
         const val SEPARATOR = 0xFF38304F.toInt()
         const val SELECTION = 0xFF253844.toInt()
         val TITLE_CYCLE = intArrayOf(0xFFFFD83B.toInt(), 0xFFF9B07C.toInt(), 0xFFE88A96.toInt(), 0xFFCDB0F0.toInt())
