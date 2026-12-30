@@ -1,3 +1,5 @@
+# This app is quick.
+pace 0.5
 launch
 wait Find resonance
 shot 01-main
@@ -25,6 +27,8 @@ tap Done
 wait Find resonance
 tap History
 wait All sessions
+# A new page slides in; the others appear in place.
+sleep 0.4
 shot 07-history
 tap Ranks
 wait Best sessions
