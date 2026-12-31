@@ -76,7 +76,7 @@ class SettingsDialog(private val activity: Activity, private val settings: Setti
         val guide = ui.card(ui.setting(str(R.string.guide_title), str(R.string.settings_guide_note), ui.small(str(R.string.open)).apply { setOnClickListener { actions.showGuide() } }))
 
         ui.refresh()
-        dialog = ui.fullScreen(activity, str(R.string.settings), listOf(balloon, breathing, strap, advanced, guide))
+        dialog = ui.fullScreen(activity, str(R.string.settings), listOf(balloon, breathing, guide, strap, advanced))
         dialog.setOnDismissListener { actions.closed() }
         dialog.show()
     }

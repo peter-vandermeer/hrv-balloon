@@ -10,19 +10,19 @@ tap About Sky ceiling
 wait Choosing the difficulty
 shot 03-info
 tap OK
-find Advanced
-tap Show
-find Forget strap
-shot 04-advanced
 find How it all works
 tap Open
 wait Breathe gently
-shot 05-guide
+shot 04-guide
 tap Breathe gently
 wait Slow breathing at 5 to 6
-shot 06-guide-topic
+shot 05-guide-topic
 tap Done
-wait Forget strap
+wait How it all works
+find Advanced
+tap Show
+find Forget strap
+shot 06-advanced
 tap Done
 wait Find resonance
 tap History
