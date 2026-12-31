@@ -215,7 +215,8 @@
     <string name="scene_no_probes">NO PROBES COMPLETED</string>
     <string name="scene_tap_to_use">TAP TO USE %.1f/MIN</string>
     <string name="scene_back_to_skip">BACK TO SKIP</string>
-    <string name="scene_tap_for_ranks">TAP FOR HISTORY</string>
+    <string name="scene_tap_for_history">TAP FOR HISTORY</string>
+    <string name="scene_tap_for_ranks">TAP FOR RANKS</string>
     <string name="scene_stars">STARS *%d</string>
     <string name="scene_limits">"CEILING %1$d"</string>
     <string name="scene_not_ranked">NOT RANKED - UNDER 2 MIN</string>

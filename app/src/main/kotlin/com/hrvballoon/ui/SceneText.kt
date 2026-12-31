@@ -37,6 +37,7 @@ class SceneText(get: (Int) -> String) {
     val noProbes = get(R.string.scene_no_probes)
     val tapToUse = get(R.string.scene_tap_to_use)
     val backToSkip = get(R.string.scene_back_to_skip)
+    val tapForHistory = get(R.string.scene_tap_for_history)
     val tapForRanks = get(R.string.scene_tap_for_ranks)
     val stars = get(R.string.scene_stars)
     val limits = get(R.string.scene_limits)

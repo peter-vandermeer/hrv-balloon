@@ -65,6 +65,15 @@ class RmssdDisplayTest {
         }
     }
 
+    @Test fun aCardNamesThePageATapLeadsBackTo() {
+        val scene = RankScene(w, 284, t)
+        val search = rec(46.4, SessionRecord.KIND_RF_NO_PEAK)
+        for (r in listOf(rec(46.4), search)) for ((toRanks, line) in listOf(false to "TAP FOR HISTORY", true to "TAP FOR RANKS")) {
+            val px = scene.renderResult(r, 1, 1, null, 5_000, 3, offer = false, toRanks = toRanks)
+            assertTrue(line, drawn(px, centred(line), 284 - 20, line, RankScene.DIM))
+        }
+    }
+
     @Test fun aTrainingCardNamesTheCeilingUnderTheStarsAndMovesTheRestDown() {
         val scene = RankScene(w, 284, t)
         for ((limits, line) in listOf(BalloonLimits(1, 6) to "CEILING 6", BalloonLimits(3, 12) to "CEILING 12", BalloonLimits(35, 40) to "CEILING 40")) {

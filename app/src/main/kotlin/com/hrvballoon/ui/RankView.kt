@@ -195,7 +195,7 @@ class RankView(context: Context) : View(context) {
         val b = bitmap ?: return
         if (scroller.computeScrollOffset() && scrolls) scroll = scroller.currY.toFloat()
         scroll = scroll.coerceIn(0f, maxScroll.toFloat())
-        val px = result?.let { s.renderResult(it, rankPos, total, best, timeMs, lifetimeStars, offer, week) }
+        val px = result?.let { s.renderResult(it, rankPos, total, best, timeMs, lifetimeStars, offer, week, toRanks = tab == RankScene.RANKS) }
             ?: trend?.takeIf { tab == RankScene.TREND }?.let { s.renderTrend(it, period, timeMs) }
             ?: if (tab == RankScene.HISTORY) s.renderAll(all, highlightAll, (scroll / scale).toInt(), timeMs) else s.render(records, highlight, timeMs, hasUnranked, blink)
         b.setPixels(px, 0, s.w, 0, 0, s.w, s.h)

@@ -186,13 +186,14 @@ class RankScene(val w: Int, val h: Int, private val t: SceneText, seed: Long = 1
     /**
      * End-of-session card. Training: hero star count (2×), the balloon limits it was played at (when saved), star rank, lifetime total and date.
      * Search: the found rate as hero only when converged, "no clear peak" with the rate the search kept, or an honest "incomplete";
-     * then the probe chart. [offer]: the card ends with "tap to use" its rate.
+     * then the probe chart. [offer]: the card ends with "tap to use" its rate. [toRanks]: a tap leads back to the RANKS page, not to the full list.
      */
     fun renderResult(
         r: SessionRecord, rankPos: Int, total: Int, best: SessionRecord?, timeMs: Long, lifetimeStars: Int,
         offer: Boolean = r.kind == SessionRecord.KIND_RF_SEARCH,
-        week: Trend? = null,
+        week: Trend? = null, toRanks: Boolean = false,
     ): IntArray {
+        val back = if (toRanks) t.tapForRanks else t.tapForHistory
         backdrop(timeMs)
         surface(0, 0, w, 17, SURFACE)
         val limits = r.limits?.takeUnless { r.isSearch }?.let { String.format(Locale.ROOT, t.limits, it.ceilingBpm) }
@@ -223,7 +224,7 @@ class RankScene(val w: Int, val h: Int, private val t: SceneText, seed: Long = 1
                 val use = String.format(Locale.ROOT, t.tapToUse, r.rateBpm)
                 text(centred(use), h - 30, use, HIGHLIGHT)
                 text(centred(t.backToSkip), h - 20, t.backToSkip, DIM)
-            } else text(centred(t.tapForRanks), h - 20, t.tapForRanks, DIM)
+            } else text(centred(back), h - 20, back, DIM)
         } else {
             val stars = String.format(Locale.ROOT, t.stars, r.stars)
             val scale = if (PixelFont.width(stars) * 2 <= w - 8) 2 else 1
@@ -246,7 +247,7 @@ class RankScene(val w: Int, val h: Int, private val t: SceneText, seed: Long = 1
             text(centred(whenAt), 70 + dy, whenAt, DIM)
             stats?.let { text(centred(it), 86 + dy, it, TEXT) }
             if (coherence != null) strip(coherence, week!!, dy)
-            text(centred(t.tapForRanks), h - 20, t.tapForRanks, DIM)
+            text(centred(back), h - 20, back, DIM)
         }
         return frame
     }
