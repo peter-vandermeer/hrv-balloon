@@ -50,7 +50,7 @@
     <string name="hide">Hide</string>
     <string name="settings_advanced">Advanced</string>
     <string name="settings_advanced_note">Scenery, raw data, forget strap</string>
-    <string name="settings_ceiling_note">Heart-rate swing, from out-breath low to in-breath peak, that takes the balloon to the stars, in beats/min</string>
+    <string name="settings_ceiling_note">Heart-rate swing that takes the balloon to the stars, in beats/min</string>
     <string name="settings_scene_note">Each number is another landscape</string>
     <string name="settings_save_csv_note">A file of every heartbeat, in Download/HRV</string>
     <string name="settings_forget">Forget strap</string>
