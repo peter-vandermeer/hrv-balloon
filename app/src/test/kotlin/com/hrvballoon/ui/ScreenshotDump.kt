@@ -75,6 +75,7 @@ class ScreenshotDump {
 
         val limited = graphed.copy(limits = com.hrvballoon.core.BalloonLimits(1, 6))
         save("u_card_limits", ranks.renderResult(limited, 2, records.size, records[0], 5_000, 212, week = week))
+        save("u_card_from_ranks", ranks.renderResult(limited, 2, records.size, records[0], 5_000, 212, week = week, toRanks = true))
         RankScene(180, 380, TestText.scene).let { s -> save("u_card_limits_tall", s.renderResult(limited, 2, records.size, records[0], 5_000, 212, week = week), 180, 380) }
 
         // 2.8: the coherence strip and the TREND page, for the owner's approval.

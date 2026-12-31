@@ -15,6 +15,18 @@ python3 $P do com.hrvballoon.fork --file .claude/skills/device-test/tour.steps -
 
 `tour.steps` visits Settings, its "i", Advanced, the Guide, History, Ranks, Trend, the newest session's card and its "?", and changes nothing. It needs one saved session, and starts from the main screen: it stops at once if a session is running or another page is open. For one screen, copy the lines you need into a `do` call.
 
+## When to run it
+
+Every change the user asks for gets installed. The tour is only for major changes. For a smaller change to a pixel screen (session, card, History, Ranks, Trend), draw it on the computer instead, from the app's own drawing code and with sample data:
+
+```sh
+D=<scratchpad>/shots; mkdir -p $D/ppm
+SCENE_DUMP_DIR=$D/ppm ./gw -q :app:testDebugUnitTest --tests '*ScreenshotDump*' --rerun
+python3 scripts/ppm2png.py 3 $D/ppm $D/png
+```
+
+Missing a state? Add a `save(...)` line to `ScreenshotDump.kt`. This cannot show Settings, the Guide or dialogs, which are normal Android views, nor taps, system bars or the user's own sessions: those need the phone.
+
 ## Do not tap
 
 - `Start` and `Find resonance`: they begin a recording.
