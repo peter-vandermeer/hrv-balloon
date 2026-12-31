@@ -50,7 +50,7 @@
     <string name="hide">Hide</string>
     <string name="settings_advanced">Advanced</string>
     <string name="settings_advanced_note">Scenery, raw data, forget strap</string>
-    <string name="settings_ceiling_note">Heart-rate swing that takes the balloon to the stars, in beats/min</string>
+    <string name="settings_ceiling_note">The required HR swing in beats/min from out-breath to in-breath to bring the balloon to the top</string>
     <string name="settings_scene_note">Each number is another landscape</string>
     <string name="settings_save_csv_note">A file of every heartbeat, in Download/HRV</string>
     <string name="settings_forget">Forget strap</string>
@@ -110,7 +110,7 @@
     <string name="info">About %s</string>
     <string name="info_glyph">i</string>
     <string name="guide_limits_title">Choosing the difficulty</string>
-    <string name="limits_info"><b>Sky ceiling</b> is the heart-rate swing the balloon needs to reach the top, where the stars are.\n\nYour swing is how far your heart rate rises from its low around the end of the out-breath to its peak around the end of the in-breath, in beats a minute. From 62 to 71 is a swing of 9.\n\nThe height shows how big your swing is now, measured over your last two breaths. It does not climb a step with each good breath. With a ceiling of 6, a steady swing of 3.5 floats halfway up, and 6 or more reaches the top. With a swing of 1 or less, the balloon stays on the ground. The swing also has to be smooth and in time with the guide.\n\nThe default, 6, is the easiest. Heart-rate swing falls steeply with age, more so in men, so it suits older users and fills the sky quickly for fit young ones. For a harder game, raise it.\n\nRanks compare star totals, so compare sessions played at the same sky ceiling.</string>
+    <string name="limits_info"><b>Sky ceiling</b> is the HR swing you need to get the balloon to the top, where the stars are.\n\nHR swing is how much your heart rate goes up from out-breath to in-breath. If it goes from 62 to 71, your HR swing is 9.\n\nThe balloon follows your HR swing over the last two breaths. With the ceiling at 6, an HR swing of 3.5 gets you halfway and 6 gets you to the top. At 1 or below you stay on the ground. You lose height if your HR swing is uneven or out of time with the guide.\n\n6 is the easiest setting. HR swing gets smaller with age, so if you\'re young and fit you\'ll probably want a higher ceiling.\n\nA higher ceiling makes stars harder to earn, so only compare sessions with the same ceiling.</string>
     <string name="advice_harder_title">Ready for more?</string>
     <string name="advice_easier_title">Make it easier?</string>
     <string name="advice_harder">You earned %1$d of about %2$d possible stars. A higher sky ceiling would give you something to aim for.\n\nSky ceiling %3$d → %4$d. Harder sessions earn fewer stars, so they will rank lower at first.</string>
