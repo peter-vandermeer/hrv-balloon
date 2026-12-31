@@ -26,7 +26,6 @@ class SettingsTest {
         assertEquals(55, s.rateTenths)
         assertTrue(s.inhale5050)
         assertTrue(s.vibrate)
-        assertEquals(1, s.floorBpm)
         assertEquals(6, s.ceilingBpm)
         assertEquals(10, s.responseTenths)
         assertTrue(s.shapeGate)
@@ -62,18 +61,23 @@ class SettingsTest {
         assertEquals("15", s.lengthLabel(false))
     }
 
-    @Test fun liftThresholdAndSkyCeilingKeepFiveApartWithinTheirBounds() {
-        val s = Settings(MapPrefs())   // defaults 1 and 6
-        s.stepFloor(+1)
-        assertEquals(1, s.floorBpm)    // 2 would leave the ceiling only 4 above
+    @Test fun skyCeilingStaysWithin6To40() {
+        val s = Settings(MapPrefs())
         s.stepCeiling(-1)
         assertEquals(6, s.ceilingBpm)
-        s.stepFloor(-1); s.stepFloor(-1)
-        assertEquals(0, s.floorBpm)
+        s.stepCeiling(+1)
+        assertEquals(7, s.ceilingBpm)
         repeat(40) { s.stepCeiling(+1) }
         assertEquals(40, s.ceilingBpm)
-        repeat(40) { s.stepFloor(+1) }
-        assertEquals(35, s.floorBpm)
+    }
+
+    @Test fun aCeilingOf5FromAnEarlierVersionReadsAs6() {
+        val p = MapPrefs()
+        p.put("floorBpm", 0); p.put("ceilingBpm", 5)
+        val s = Settings(p)
+        assertEquals(6, s.ceilingBpm)
+        s.stepCeiling(+1)
+        assertEquals(7, s.ceilingBpm)
     }
 
     @Test fun sceneSeedDefaultsToSevenTheLookOfEarlierVersions() {

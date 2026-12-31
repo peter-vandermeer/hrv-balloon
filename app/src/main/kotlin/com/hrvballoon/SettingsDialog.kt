@@ -24,17 +24,15 @@ class SettingsDialog(private val activity: Activity, private val settings: Setti
     fun show() {
         val ui = SettingsWidgets(activity, main)
         lateinit var dialog: Dialog
-        val aboutLimits = {
+        val aboutCeiling = {
             AlertDialog.Builder(activity).setTitle(R.string.guide_limits_title).setMessage(activity.getText(R.string.limits_info)).setPositiveButton(R.string.ok, null).show()
             Unit
         }
 
-        // First, as the limits decide how the game plays.
+        // First, as the ceiling decides how the game plays.
         val balloon = ui.card(
-            ui.setting(str(R.string.settings_lift), str(R.string.settings_lift_note), ui.stepper(str(R.string.settings_lift), { "${settings.floorBpm}" },
-                { settings.stepFloor(-1) }, { settings.stepFloor(1) }), onInfo = aboutLimits),
             ui.setting(str(R.string.settings_ceiling), str(R.string.settings_ceiling_note), ui.stepper(str(R.string.settings_ceiling), { "${settings.ceilingBpm}" },
-                { settings.stepCeiling(-1) }, { settings.stepCeiling(1) }), onInfo = aboutLimits),
+                { settings.stepCeiling(-1) }, { settings.stepCeiling(1) }), onInfo = aboutCeiling),
         )
         val breathing = ui.card(
             ui.setting(str(R.string.settings_rate), str(R.string.settings_rate_note), ui.stepper(str(R.string.settings_rate), { String.format(Locale.ROOT, "%.1f", settings.rateBpm) },

@@ -11,48 +11,48 @@ import org.junit.Test
 class LimitAdviceTest {
     private fun rec(stars: Int, validMs: Long = 880_000, kind: Int = SessionRecord.KIND_TRAINING) =
         SessionRecord(1, 900_000, 5.5, 9.0, 0.8, stars, 66.0, 1.0, validMs, 40.0, 50.0, 900, kind)
-    private fun limits(stars: Int, floor: Int, ceiling: Int) = LimitAdvice.of(rec(stars), floor, ceiling)?.let { it.floorBpm to it.ceilingBpm }
+    private fun ceiling(stars: Int, ceiling: Int) = LimitAdvice.of(rec(stars), ceiling)?.ceilingBpm
 
     @Test fun nearlyAllStarsSuggestAHigherCeiling() {
-        assertEquals(LimitAdvice(true, 1, 9, 80, 88), LimitAdvice.of(rec(80), 1, 6))
-        assertEquals(3 to 15, limits(80, 3, 12))
-        assertEquals(10 to 40, limits(80, 10, 38))
-        assertNull(limits(80, 10, 40))
+        assertEquals(LimitAdvice(true, 9, 80, 88), LimitAdvice.of(rec(80), 6))
+        assertEquals(15, ceiling(80, 12))
+        assertEquals(40, ceiling(80, 38))
+        assertNull(ceiling(80, 40))
     }
 
     @Test fun noStarsSuggestALowerCeiling() {
-        assertEquals(3 to 9, limits(0, 3, 12))
-        assertEquals(1 to 6, limits(0, 2, 9))
-        assertEquals(0 to 5, limits(0, 1, 6))
-        assertEquals(0 to 6, limits(0, 0, 9))
-        assertNull(limits(0, 0, 5))
+        assertEquals(LimitAdvice(false, 9, 0, 88), LimitAdvice.of(rec(0), 12))
+        assertEquals(6, ceiling(0, 9))
+        assertEquals(6, ceiling(0, 7))
+        assertNull(ceiling(0, 6))
     }
 
     @Test fun otherSessionsSuggestNothing() {
-        assertNull(limits(1, 1, 6))
-        assertNull(limits(74, 1, 6))   // 84% of 88
-        assertTrue(LimitAdvice.of(rec(75), 1, 6)!!.harder)
-        assertNull(LimitAdvice.of(rec(0, validMs = 299_000), 1, 6))
-        assertNull(LimitAdvice.of(rec(0, kind = SessionRecord.KIND_RF_SEARCH), 1, 6))
+        assertNull(ceiling(1, 9))
+        assertNull(ceiling(74, 9))   // 84% of 88
+        assertTrue(LimitAdvice.of(rec(75), 9)!!.harder)
+        assertNull(LimitAdvice.of(rec(0, validMs = 299_000), 9))
+        assertNull(LimitAdvice.of(rec(0, kind = SessionRecord.KIND_RF_SEARCH), 9))
     }
 
     @Test fun everySuggestionKeepsTheRulesOfTheSettings() {
-        for (floor in 0..35) for (ceiling in floor + Settings.MIN_GAP..Settings.MAX_CEILING) for (stars in listOf(0, 88)) {
-            val a = LimitAdvice.of(rec(stars), floor, ceiling) ?: continue
-            assertTrue("$floor/$ceiling -> $a", a.floorBpm >= 0 && a.ceilingBpm - a.floorBpm >= Settings.MIN_GAP && a.ceilingBpm <= Settings.MAX_CEILING)
-            assertTrue("$floor/$ceiling -> $a", if (a.harder) a.ceilingBpm > ceiling && a.floorBpm >= floor else a.ceilingBpm < ceiling && a.floorBpm <= floor)
+        for (ceiling in Settings.MIN_CEILING..Settings.MAX_CEILING) for (stars in listOf(0, 88)) {
+            val a = LimitAdvice.of(rec(stars), ceiling) ?: continue
+            assertTrue("$ceiling -> $a", a.ceilingBpm in Settings.MIN_CEILING..Settings.MAX_CEILING)
+            assertTrue("$ceiling -> $a", if (a.harder) a.ceilingBpm > ceiling else a.ceilingBpm < ceiling)
         }
     }
 
-    @Test fun declinedAdviceStaysAwayUntilTheLimitsChange() {
+    @Test fun declinedAdviceStaysAwayUntilTheCeilingChanges() {
         val s = Settings(MapPrefs())
-        val a = LimitAdvice.of(rec(80), s.floorBpm, s.ceilingBpm)!!
+        s.ceilingBpm = 9
+        val a = LimitAdvice.of(rec(80), s.ceilingBpm)!!
         assertFalse(s.declined(a))
         s.decline(a)
         assertTrue(s.declined(a))
-        assertFalse(s.declined(LimitAdvice.of(rec(0), s.floorBpm, s.ceilingBpm)!!))
+        assertFalse(s.declined(LimitAdvice.of(rec(0), s.ceilingBpm)!!))
         s.stepCeiling(1)
-        assertFalse(s.declined(LimitAdvice.of(rec(80), s.floorBpm, s.ceilingBpm)!!))
+        assertFalse(s.declined(LimitAdvice.of(rec(80), s.ceilingBpm)!!))
     }
 
     @Test fun everySourceTheGuideCitesIsListed() {

@@ -420,7 +420,7 @@ class MainActivity : Activity(), HrmClient.Listener {
             null -> emptyList()
         }.map { getString(it) }
         steady = settings.shapeGate && !s.warmingUp &&
-            rhythmLimited(s.p2tBpm, s.shape, settings.floorBpm.toDouble(), steady)
+            rhythmLimited(s.p2tBpm, s.shape, Settings.FLOOR_BPM.toDouble(), steady)
         val status = when (sessionStatus(s, steady)) {
             SessionStatus.DONE -> getString(R.string.hud_done)
             SessionStatus.NO_SIGNAL -> getString(R.string.hud_no_signal)
@@ -538,7 +538,7 @@ class MainActivity : Activity(), HrmClient.Listener {
         val version = appVersion()
         val setup = SessionSetup(
             settings.rateBpm, estimate?.rateBpm, settings.inhaleFraction, settings.lengthMs(search), settings.lengthLabel(search),
-            settings.floorBpm.toDouble(), settings.ceilingBpm.toDouble(), settings.shapeGate, search,
+            Settings.FLOOR_BPM.toDouble(), settings.ceilingBpm.toDouble(), settings.shapeGate, search,
             version, settings.deviceAddress ?: "?", settings.deviceName,
         )
         session.start(setup, out, csvName, now)
@@ -620,7 +620,7 @@ class MainActivity : Activity(), HrmClient.Listener {
     private fun stopSession(cue: Boolean, endAtMs: Long = session.now()) {
         val r = session.stop(settings.rateBpm, endAtMs) ?: return
         val outcome = r.outcome
-        advice = LimitAdvice.of(r.record, settings.floorBpm, settings.ceilingBpm)?.takeUnless(settings::declined)
+        advice = LimitAdvice.of(r.record, settings.ceilingBpm)?.takeUnless(settings::declined)
         guardBack(false)
         frozen = false
         target = 0.0
@@ -698,15 +698,14 @@ class MainActivity : Activity(), HrmClient.Listener {
         catch (_: ActivityNotFoundException) { Toast.makeText(this, getString(R.string.updates_no_browser, RELEASES_URL), Toast.LENGTH_LONG).show() }
     }.show()
 
-    /** Back from the results card of a session with nearly all the stars, or none: offers other balloon limits, once. */
+    /** Back from the results card of a session with nearly all the stars, or none: offers another sky ceiling, once. */
     private fun offerLimits() {
         val a = advice ?: return
         advice = null
         if (session.running) return
         AlertDialog.Builder(this).setTitle(if (a.harder) R.string.advice_harder_title else R.string.advice_easier_title)
-            .setMessage(getString(if (a.harder) R.string.advice_harder else R.string.advice_easier, a.stars, a.possible, settings.floorBpm, a.floorBpm, settings.ceilingBpm, a.ceilingBpm))
+            .setMessage(getString(if (a.harder) R.string.advice_harder else R.string.advice_easier, a.stars, a.possible, settings.ceilingBpm, a.ceilingBpm))
             .setPositiveButton(R.string.advice_use) { _, _ ->
-                settings.floorBpm = a.floorBpm
                 settings.ceilingBpm = a.ceilingBpm
             }
             .setNegativeButton(R.string.advice_keep) { _, _ -> settings.decline(a) }

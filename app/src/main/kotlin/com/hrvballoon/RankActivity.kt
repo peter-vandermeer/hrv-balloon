@@ -204,7 +204,7 @@ class RankActivity : Activity() {
             else -> getString(
                 R.string.a11y_session_done,
                 resources.getQuantityString(R.plurals.a11y_stars, r.stars, r.stars) +
-                    (r.limits?.let { getString(R.string.a11y_limits, it.floorBpm, it.ceilingBpm) } ?: ""),
+                    (r.limits?.let { getString(R.string.a11y_limits, it.ceilingBpm) } ?: ""),
                 if (view.rankPos > 0) getString(R.string.a11y_rank, view.rankPos, ranked.size) else getString(R.string.a11y_not_ranked),
                 resources.getQuantityString(R.plurals.a11y_lifetime, view.lifetimeStars, view.lifetimeStars),
                 (r.meanShape?.let { (it * 100).roundToInt().let { pct -> resources.getQuantityString(R.plurals.a11y_rhythm, pct, pct) } } ?: "") + rmssd,

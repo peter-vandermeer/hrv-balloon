@@ -65,9 +65,9 @@ class RmssdDisplayTest {
         }
     }
 
-    @Test fun aTrainingCardNamesTheLimitsUnderTheStarsAndMovesTheRestDown() {
+    @Test fun aTrainingCardNamesTheCeilingUnderTheStarsAndMovesTheRestDown() {
         val scene = RankScene(w, 284, t)
-        for ((limits, line) in listOf(BalloonLimits(1, 6) to "LIFT 1  CEILING 6", BalloonLimits(3, 12) to "LIFT 3  CEILING 12", BalloonLimits(35, 40) to "LIFT 35  CEILING 40")) {
+        for ((limits, line) in listOf(BalloonLimits(1, 6) to "CEILING 6", BalloonLimits(3, 12) to "CEILING 12", BalloonLimits(35, 40) to "CEILING 40")) {
             val px = scene.renderResult(rec(46.4).copy(limits = limits), 1, 1, null, 5_000, 3)
             assertTrue(line, drawn(px, centred(line), 38, line, RankScene.TEXT))
             assertTrue(drawn(px, centred(t.firstSession), 48, t.firstSession, RankScene.HIGHLIGHT))

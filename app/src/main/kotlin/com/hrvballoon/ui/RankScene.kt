@@ -195,7 +195,7 @@ class RankScene(val w: Int, val h: Int, private val t: SceneText, seed: Long = 1
     ): IntArray {
         backdrop(timeMs)
         surface(0, 0, w, 17, SURFACE)
-        val limits = r.limits?.takeUnless { r.isSearch }?.let { String.format(Locale.ROOT, t.limits, it.floorBpm, it.ceilingBpm) }
+        val limits = r.limits?.takeUnless { r.isSearch }?.let { String.format(Locale.ROOT, t.limits, it.ceilingBpm) }
         val dy = if (limits != null) LIMITS_H else 0   // the line pushes the rest of the card down
         surface(4, 18, w - 4, 47 + dy, SURFACE)
         text(centred(t.sessionDone), 8, t.sessionDone, titleColor(timeMs))

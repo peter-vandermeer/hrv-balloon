@@ -24,25 +24,18 @@ class Settings(private val p: Prefs) {
         get() = p.getBoolean("vibrate", true)
         set(v) = p.put("vibrate", v)
 
-    /** Peak-to-trough HR (bpm) below which the balloon stays on the ground. */
-    var floorBpm: Int
-        get() = p.getInt("floorBpm", 1)
-        set(v) = p.put("floorBpm", v)
-
+    /** Peak-to-trough HR (bpm) that takes the balloon to the top; a lower one stored by an earlier version reads as [MIN_CEILING]. */
     var ceilingBpm: Int
-        get() = p.getInt("ceilingBpm", 6)
+        get() = p.getInt("ceilingBpm", MIN_CEILING).coerceIn(MIN_CEILING, MAX_CEILING)
         set(v) = p.put("ceilingBpm", v)
 
-    /** Step the lift threshold, keeping it 0 or more and at least [MIN_GAP] below the sky ceiling. */
-    fun stepFloor(delta: Int) { floorBpm = (floorBpm + delta).coerceIn(0, ceilingBpm - MIN_GAP) }
+    /** Step the sky ceiling, keeping it within [MIN_CEILING] and [MAX_CEILING]. */
+    fun stepCeiling(delta: Int) { ceilingBpm = (ceilingBpm + delta).coerceIn(MIN_CEILING, MAX_CEILING) }
 
-    /** Step the sky ceiling, keeping it at most 40 and at least [MIN_GAP] above the lift threshold. */
-    fun stepCeiling(delta: Int) { ceilingBpm = (ceilingBpm + delta).coerceIn(floorBpm + MIN_GAP, MAX_CEILING) }
-
-    /** Advice turned down: not repeated in the same direction until the limits change. */
+    /** Advice turned down: not repeated in the same direction until the sky ceiling changes. */
     fun declined(a: LimitAdvice) = p.getString("adviceDeclined", null) == adviceKey(a)
     fun decline(a: LimitAdvice) = p.put("adviceDeclined", adviceKey(a))
-    private fun adviceKey(a: LimitAdvice) = "$floorBpm,$ceilingBpm,${a.harder}"
+    private fun adviceKey(a: LimitAdvice) = "$ceilingBpm,${a.harder}"
 
     /** Seed of the main [com.hrvballoon.ui.PixelScene]; 7 is the scene of all earlier versions. */
     var sceneSeed: Int
@@ -112,7 +105,9 @@ class Settings(private val p: Prefs) {
 
     companion object {
         val SCENE_SEEDS = 1..99
-        const val MIN_GAP = 5
+        /** Peak-to-trough HR (bpm) below which the balloon stays on the ground. Fixed: stars depend on the ceiling. */
+        const val FLOOR_BPM = 1
+        const val MIN_CEILING = 6
         const val MAX_CEILING = 40
     }
 }
